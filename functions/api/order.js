@@ -9,6 +9,44 @@ function resolveTtlSec(filters) {
   return Number.isFinite(n) && n >= MIN_TTL_SEC && n <= MAX_TTL_SEC ? n : DEFAULT_TTL_SEC;
 }
 
+// ============ 多次接码（同一号码复用）============
+// maxRecv：该链接最多可接码次数（1 = 单次接码，不启用复用）
+// recvCount：已成功接到验证码的次数
+// reusePhone：最近一次成功接码的号码，第 2 次起固定沿用该号码
+const DEFAULT_MAX_RECV = 1;
+const MAX_MAX_RECV = 20;
+
+function resolveReuse(filters) {
+  const f = filters || {};
+  let maxRecv = parseInt(f.maxRecv, 10);
+  if (!Number.isFinite(maxRecv) || maxRecv < 2) maxRecv = DEFAULT_MAX_RECV;
+  if (maxRecv > MAX_MAX_RECV) maxRecv = MAX_MAX_RECV;
+  let recvCount = parseInt(f.recvCount, 10);
+  if (!Number.isFinite(recvCount) || recvCount < 0) recvCount = 0;
+  const reusePhone = typeof f.reusePhone === 'string' ? f.reusePhone : '';
+  return {
+    maxRecv,
+    recvCount,
+    remaining: Math.max(0, maxRecv - recvCount),
+    reusePhone,
+    multi: maxRecv >= 2,
+    // 仅当已成功接过码、还有剩余次数且保留了号码时才复用
+    canReuse: maxRecv >= 2 && recvCount > 0 && recvCount < maxRecv && !!reusePhone
+  };
+}
+
+// 返回给前端的复用信息
+function reusePayload(order) {
+  const r = resolveReuse(order && order.filters);
+  return {
+    maxRecv: r.maxRecv,
+    recvCount: r.recvCount,
+    remaining: r.remaining,
+    multi: r.multi,
+    reusePhone: r.multi ? r.reusePhone : ''
+  };
+}
+
 // ============ 订单号格式校验 ============
 // 兼容新旧两种长度：
 //   旧订单：HZ + 12 位（14 位）
@@ -389,7 +427,7 @@ export async function onRequest(context) {
           }
         }
 
-        let sql = `SELECT oid, phone, assigned_phone, status, code, expire, done_time, created_at, phone_assigned_at
+        let sql = `SELECT oid, phone, assigned_phone, status, code, expire, done_time, created_at, phone_assigned_at, filters_json
                    FROM orders WHERE status = 'done'`;
         const params = [];
         if (cursor) {
@@ -401,17 +439,26 @@ export async function onRequest(context) {
 
         const { results } = await DB.prepare(sql).bind(...params).all();
 
-        const orders = results.map(r => ({
-          oid: r.oid,
-          phone: r.phone || '---',
-          assignedPhone: r.assigned_phone || '',
-          status: r.status,
-          code: r.code || '',
-          expire: r.expire || null,
-          doneTime: r.done_time || null,
-          createdAt: r.created_at || null,
-          phoneAssignedAt: r.phone_assigned_at || null
-        }));
+        const orders = results.map(r => {
+          let f = {};
+          try { f = r.filters_json ? JSON.parse(r.filters_json) : {}; } catch (e) { f = {}; }
+          const rr = resolveReuse(f);
+          return {
+            oid: r.oid,
+            phone: r.phone || '---',
+            assignedPhone: r.assigned_phone || '',
+            status: r.status,
+            code: r.code || '',
+            expire: r.expire || null,
+            doneTime: r.done_time || null,
+            createdAt: r.created_at || null,
+            phoneAssignedAt: r.phone_assigned_at || null,
+            maxRecv: rr.maxRecv,
+            recvCount: rr.recvCount,
+            remaining: rr.remaining,
+            multi: rr.multi
+          };
+        });
 
         const totalRow = await DB.prepare("SELECT COUNT(*) AS c FROM orders WHERE status = 'done'").first();
 
@@ -460,6 +507,12 @@ export async function onRequest(context) {
           ? Math.min(MAX_TTL_SEC, Math.max(MIN_TTL_SEC, parseInt(ttlRaw, 10)))
           : DEFAULT_TTL_SEC;
 
+        // 多次接码：maxRecv >= 2 时，第 2 次起固定沿用同一号码
+        const maxRecvRaw = url.searchParams.get('maxRecv');
+        let maxRecv      = parseInt(maxRecvRaw, 10);
+        if (!Number.isFinite(maxRecv) || maxRecv < 1) maxRecv = DEFAULT_MAX_RECV;
+        if (maxRecv > MAX_MAX_RECV) maxRecv = MAX_MAX_RECV;
+
         const createdAt = Date.now();
         const newOrder = {
           status: 'new',
@@ -468,11 +521,11 @@ export async function onRequest(context) {
           phone: null, expire: null, code: null,
           fromPool: false,
           createdAt,
-          filters: { ascription, paragraph, exclude, isp, province, uid, ttl }
+          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, recvCount: 0, reusePhone: '' }
         };
 
         await saveOrder(oid, newOrder);
-        return jsonResponse({ success: true });
+        return jsonResponse({ success: true, maxRecv });
       }
 
       case 'generateCard': {
@@ -638,38 +691,76 @@ export async function onRequest(context) {
       case 'status': {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ status: 'invalid', phone: null, expire: null, code: null });
+
+        const reuse = resolveReuse(order.filters);
+
         if (order.expire && order.status === 'active' && Date.now() >= order.expire) {
+          // 多次接码且已成功接过码：保留号码不释放，等待用户继续用同号接码
+          if (reuse.canReuse) {
+            await removeFromActiveIndex(oid);
+            await DB.prepare(
+              "UPDATE orders SET status = 'expired', expire = NULL, code = NULL WHERE oid = ?"
+            ).bind(oid).run();
+            const kept = await getOrder(oid);
+            return jsonResponse({ ...kept, ttl: resolveTtlSec(kept.filters), ...reusePayload(kept) });
+          }
           await releaseOrderPhone(order, oid);
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', phone: null, expire: null, code: null, ttl: resolveTtlSec(order.filters) });
+          return jsonResponse({ status: 'expired', phone: null, expire: null, code: null, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
         }
-        return jsonResponse({ ...order, ttl: resolveTtlSec(order.filters) });
+        return jsonResponse({ ...order, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
       }
 
       case 'getPhone': {
         let order = await getOrder(oid);
         if (!order) return jsonResponse({ error: '订单不存在或已失效' }, 404);
-        if (order.status === 'done') return jsonResponse({ error: '订单已完成' }, 403);
         if (order.status === 'released') return jsonResponse({ error: '订单已被管理员释放' }, 403);
 
+        const reuse = resolveReuse(order.filters);
+
+        // 已完成：仅当还有剩余接码次数时允许继续（沿用同一号码）
+        if (order.status === 'done' && !(reuse.multi && reuse.canReuse)) {
+          return jsonResponse({
+            error: reuse.multi ? '本链接接码次数已用完' : '订单已完成',
+            ...reusePayload(order)
+          }, 403);
+        }
+
+        // 已过期：多次接码则保留号码等待复用，否则按原逻辑重置
         if (order.status === 'expired') {
-          order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
-          await saveOrder(oid, order);
+          if (!(reuse.multi && reuse.canReuse)) {
+            order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
+            order.filters = Object.assign({}, order.filters, { reusePhone: '' });
+            await saveOrder(oid, order);
+          }
         }
 
+        // 进行中且未到期：直接返回当前号码，不重复占用
         if (order.status === 'active' && order.expire && Date.now() < order.expire) {
-          return jsonResponse({ phone: order.phone, expire: order.expire });
+          return jsonResponse({
+            phone: order.phone, expire: order.expire, ttl: resolveTtlSec(order.filters),
+            reused: reuse.canReuse, ...reusePayload(order)
+          });
         }
 
+        // 进行中但已到期
         if (order.status === 'active' && order.expire && Date.now() >= order.expire) {
-          await releaseOrderPhone(order, oid);
-          order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
-          await saveOrder(oid, order);
+          if (reuse.multi && reuse.canReuse) {
+            await removeFromActiveIndex(oid);
+            await DB.prepare(
+              "UPDATE orders SET status = 'expired', expire = NULL, code = NULL WHERE oid = ?"
+            ).bind(oid).run();
+            order.status = 'expired'; order.expire = null; order.code = null;
+          } else {
+            await releaseOrderPhone(order, oid);
+            order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
+            await saveOrder(oid, order);
+          }
         }
 
-        if (order.phone && order.fromPool) {
+        if (order.phone && order.fromPool && !reuse.canReuse) {
           await DB.prepare(
             "UPDATE phone_pool SET status = 'available', oid = NULL, expire = NULL WHERE phone = ? AND status = 'in_use'"
           ).bind(order.phone).run();
@@ -678,6 +769,56 @@ export async function onRequest(context) {
         const tokenStr = await getValidToken();
         const orderSid = order.sid || HAOZHU.sid;
         const ttlMs = resolveTtlSec(order.filters) * 1000;
+
+        // ===== 多次接码：沿用同一号码（指定号码接口重新占用）=====
+        let reuseFailed = false;
+        if (reuse.canReuse) {
+          try {
+            const reqUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${encodeURIComponent(reuse.reusePhone)}`;
+            const phoneResp = await fetchWithTimeout(reqUrl);
+            const phoneData = await phoneResp.json();
+            if (phoneData.code == 0) {
+              const realPhone = phoneData.phone || phoneData.Phone || phoneData.mobile || reuse.reusePhone;
+              order.phone = realPhone;
+              order.expire = Date.now() + ttlMs;
+              order.status = 'active';
+              order.code = null;
+              order.fromPool = false;
+              order.phoneAssignedAt = Date.now();
+              await saveOrder(oid, order);
+              await updateActiveIndex(oid, realPhone, order.expire);
+              return jsonResponse({
+                phone: realPhone, expire: order.expire, ttl: resolveTtlSec(order.filters),
+                reused: true, ...reusePayload(order)
+              });
+            }
+            console.warn('复用号码失败:', phoneData.msg || JSON.stringify(phoneData));
+          } catch (e) {
+            console.error('复用号码异常:', e);
+          }
+          // 原号码已不可用：清空复用状态，标记为新一轮取号（下次可直接取新号）
+          reuseFailed = true;
+          const deadPhone = order.phone;
+          const wasPool = order.fromPool;
+          order.status = 'new';
+          order.phone = null;
+          order.expire = null;
+          order.code = null;
+          order.fromPool = false;
+          order.assignedPhone = '';
+          order.filters = Object.assign({}, order.filters, { reusePhone: '' });
+          await removeFromActiveIndex(oid);
+          if (wasPool && deadPhone) {
+            await DB.prepare(
+              "UPDATE phone_pool SET status = 'available', oid = NULL, expire = NULL WHERE phone = ? AND oid = ?"
+            ).bind(deadPhone, oid).run();
+          }
+          await saveOrder(oid, order);
+        }
+
+        const reuseExtra = reuseFailed
+          ? { reuseFailed: true, reuseMsg: '原号码已无法继续接码，已为你分配新号码' }
+          : {};
 
         if (order.assignedPhone) {
           const reqUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${encodeURIComponent(order.assignedPhone)}`;
@@ -693,7 +834,7 @@ export async function onRequest(context) {
             order.phoneAssignedAt = Date.now();
             await saveOrder(oid, order);
             await updateActiveIndex(oid, realPhone, order.expire);
-            return jsonResponse({ phone: realPhone, expire: order.expire, ttl: resolveTtlSec(order.filters) });
+            return jsonResponse({ phone: realPhone, expire: order.expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
           }
           return jsonResponse({ error: '获取指定手机号失败：' + (phoneData.msg || '平台无该号或已被占用') }, 400);
         }
@@ -722,7 +863,7 @@ export async function onRequest(context) {
           order.phoneAssignedAt = Date.now();
           await saveOrder(oid, order);
           await updateActiveIndex(oid, phone, expire);
-          return jsonResponse({ phone, expire, ttl: resolveTtlSec(order.filters) });
+          return jsonResponse({ phone, expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
         }
 
         // 池中无可用号码，走平台取号
@@ -747,7 +888,7 @@ export async function onRequest(context) {
           order.phoneAssignedAt = Date.now();
           await saveOrder(oid, order);
           await updateActiveIndex(oid, phone, order.expire);
-          return jsonResponse({ phone, expire: order.expire, ttl: resolveTtlSec(order.filters) });
+          return jsonResponse({ phone, expire: order.expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
         }
         return jsonResponse({ error: phoneData.msg || '取号失败' }, 500);
       }
@@ -769,16 +910,26 @@ export async function onRequest(context) {
         const order = await getOrder(oid);
         if (!order) return jsonResponse({ error: '订单不存在' }, 404);
 
+        const reuse = resolveReuse(order.filters);
+
         if (order.status === 'active' && order.expire && Date.now() >= order.expire) {
+          if (reuse.multi && reuse.canReuse) {
+            // 多次接码：保留号码，等待用户继续用同号接码
+            await removeFromActiveIndex(oid);
+            await DB.prepare(
+              "UPDATE orders SET status = 'expired', expire = NULL, code = NULL WHERE oid = ?"
+            ).bind(oid).run();
+            return jsonResponse({ status: 'expired', code: null, phone: order.phone, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
+          }
           await releaseOrderPhone(order, oid);
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', code: null, ttl: resolveTtlSec(order.filters) });
+          return jsonResponse({ status: 'expired', code: null, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
         }
 
         if (!order.phone) return jsonResponse({ error: '订单不存在' }, 404);
-        if (order.status !== 'active') return jsonResponse({ status: order.status, code: order.code || null });
+        if (order.status !== 'active') return jsonResponse({ status: order.status, code: order.code || null, ...reusePayload(order) });
 
         const tokenStr = await getValidToken();
         const orderSid = order.sid || HAOZHU.sid;
@@ -790,17 +941,32 @@ export async function onRequest(context) {
           if (raw) {
             const match = raw.match(/(?<!\d)(\d{4,6})(?!\d)/);
             if (match) {
+              // 记录接码成功次数，并锁定该号码供后续复用
+              const nextCount = reuse.recvCount + 1;
+              const nextFilters = Object.assign({}, order.filters, {
+                recvCount: nextCount,
+                reusePhone: order.phone
+              });
               await DB.batch([
-                DB.prepare("UPDATE orders SET code = ?, status = 'done', done_time = ? WHERE oid = ?")
-                  .bind(match[1], Date.now(), oid),
+                DB.prepare("UPDATE orders SET code = ?, status = 'done', done_time = ?, filters_json = ? WHERE oid = ?")
+                  .bind(match[1], Date.now(), JSON.stringify(nextFilters), oid),
                 DB.prepare('DELETE FROM active_orders WHERE oid = ?').bind(oid)
               ]);
               await addLog(order.phone, oid, 'sms_received');
-              return jsonResponse({ code: match[1], status: 'done' });
+              const maxReached = nextCount >= reuse.maxRecv;
+              return jsonResponse({
+                code: match[1], status: 'done',
+                maxRecv: reuse.maxRecv,
+                recvCount: nextCount,
+                remaining: Math.max(0, reuse.maxRecv - nextCount),
+                multi: reuse.multi,
+                reusePhone: reuse.multi ? order.phone : '',
+                allDone: maxReached
+              });
             }
           }
         }
-        return jsonResponse({ code: null, status: 'active' });
+        return jsonResponse({ code: null, status: 'active', ...reusePayload(order) });
       }
 
       case 'setPhone': {
