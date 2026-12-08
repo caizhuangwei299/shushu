@@ -388,44 +388,22 @@
         .empty-state { padding: 48px 0; }
         .config-collapse { margin-top: 16px; }
 
-        /* --- 号码倒计时设置卡片 --- */
-        .ttl-card { background: linear-gradient(155deg, rgba(255,255,255,0.88), rgba(255,255,255,0.62)); border: 1px solid rgba(255,255,255,0.95); }
-        .ttl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-        .ttl-head-left { display: flex; align-items: center; gap: 10px; }
-        .ttl-head-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: linear-gradient(135deg, rgba(0,122,255,0.16), rgba(88,86,214,0.12)); border: 1px solid rgba(0,122,255,0.18); flex-shrink: 0; }
-        .ttl-head-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
-        .ttl-head-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
-        .ttl-badge { font-size: 12px; font-weight: 700; color: var(--primary); background: rgba(0,122,255,0.10); border: 1px solid rgba(0,122,255,0.18); padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
-        .ttl-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 16px; }
-        .ttl-row { display: flex; align-items: center; gap: 10px; }
-        .ttl-row input { flex: 1; min-width: 0; padding: 12px 14px; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
-        .ttl-unit { font-size: 14px; color: var(--text-tertiary); font-weight: 600; margin-left: -4px; }
-        .ttl-save-btn { flex-shrink: 0; }
-        .ttl-quick { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-        .ttl-quick-label { font-size: 12px; color: var(--text-tertiary); font-weight: 600; }
-        .ttl-chip { border: 1px solid var(--separator); background: rgba(255,255,255,0.6); color: var(--text-secondary); font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all var(--transition); font-family: var(--font); }
-        .ttl-chip:hover { border-color: var(--primary); color: var(--primary); background: rgba(0,122,255,0.06); }
-        .ttl-chip:active { transform: scale(0.94); }
+        /* --- 倒计时 / 公告：沿用 ios-card 原生主题，无独立渐变头 --- */
+        .ttl-quick { display: flex; align-items: center; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+        .ttl-quick-label { font-size: 12px; color: var(--text-tertiary); font-weight: 500; }
+        .ttl-chip { border: 1px solid var(--separator); background: var(--input-bg); color: var(--text-secondary); font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all var(--transition); font-family: var(--font); }
+        .ttl-chip:hover { border-color: var(--primary); color: var(--primary); }
+        .ttl-chip:active { transform: scale(0.96); }
 
-        /* --- 公告配置卡片 --- */
-        .notice-card { background: linear-gradient(155deg, rgba(255,255,255,0.9), rgba(255,255,255,0.62)); border: 1px solid rgba(255,255,255,0.96); }
-        .notice-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-        .notice-head-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, rgba(255,149,0,0.18), rgba(255,59,48,0.10)); border: 1px solid rgba(255,149,0,0.25); box-shadow: 0 4px 12px rgba(255,149,0,0.12); flex-shrink: 0; }
-        .notice-head-text { flex: 1; min-width: 0; }
-        .notice-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
-        .notice-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 3px; line-height: 1.4; }
-        .notice-status { font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 999px; white-space: nowrap; background: rgba(142,142,147,0.12); color: var(--text-tertiary); border: 1px solid rgba(142,142,147,0.18); }
-        .notice-status.is-on { background: rgba(52,199,89,0.12); color: #1d8b3c; border-color: rgba(52,199,89,0.25); }
-        .notice-field-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-        .notice-field-top label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
-        .notice-counter { font-size: 11px; color: var(--text-quaternary); font-weight: 600; }
-        .notice-card textarea { resize: vertical; min-height: 118px; line-height: 1.6; font-size: 14px; }
+        .notice-status { font-size: 12px; color: var(--text-tertiary); font-weight: 400; }
+        .notice-status.is-on { color: #1d8b3c; font-weight: 600; }
         .notice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
         .notice-tip { font-size: 12px; color: var(--text-tertiary); }
-        .notice-sample { border: none; background: transparent; color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 0; font-family: var(--font); }
+        .notice-counter { font-size: 11px; color: var(--text-quaternary); font-weight: 600; }
+        .notice-sample { border: none; background: transparent; color: var(--primary); font-size: 12px; font-weight: 500; cursor: pointer; padding: 2px 0; font-family: var(--font); }
         .notice-sample:hover { text-decoration: underline; }
-        .notice-preview-wrap { margin: 18px 0; }
-        .notice-preview-label { font-size: 12px; font-weight: 700; color: var(--text-tertiary); margin-bottom: 8px; }
+        .notice-preview-wrap { margin: 16px 0; }
+        .notice-preview-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: 8px; }
         .notice-preview-box {
             padding: 14px 16px 14px 34px; background: linear-gradient(135deg, rgba(255,149,0,0.10), rgba(255,149,0,0.04));
             border: 1.5px solid rgba(255,149,0,0.3); border-radius: var(--radius-sm);
@@ -433,9 +411,8 @@
             white-space: pre-wrap; word-break: break-word; position: relative; min-height: 48px;
         }
         .notice-preview-box::before { content: "📢"; position: absolute; top: -9px; left: 12px; background: #fff; padding: 0 4px; font-size: 15px; border-radius: 4px; }
-        .notice-preview-box.is-empty { color: var(--text-quaternary); font-weight: 400; background: rgba(242,242,247,0.6); border-style: dashed; border-color: var(--separator); }
+        .notice-preview-box.is-empty { color: var(--text-quaternary); font-weight: 400; background: var(--input-bg); border: 1px dashed var(--separator); }
         .notice-preview-box.is-empty::before { content: "👀"; }
-        .notice-save-btn { margin-top: 4px; }
 
         /* --- 小屏微调（仍比原版宽松） --- */
         @media (max-width: 420px) {
@@ -445,8 +422,7 @@
             .form-group label { font-size: 12.5px; }
             .form-group input, .form-group select, .form-group textarea { padding: 11px 12px; font-size: 13.5px; }
             .btn { min-height: 40px; padding: 9px 14px; font-size: 13px; }
-            .ios-card-title, .ttl-head-title, .notice-title { font-size: 15px; }
-            .notice-head-icon { width: 40px; height: 40px; font-size: 20px; }
+            .ios-card-title { font-size: 15px; }
             .record-item { padding: 14px; }
             .stat-item { padding: 12px 10px; }
         }
@@ -516,25 +492,20 @@
                 </div>
             </div>
 
-            <div class="ios-card ttl-card">
-                <div class="ttl-head">
-                    <div class="ttl-head-left">
-                        <div class="ttl-head-icon">⏱️</div>
-                        <div>
-                            <div class="ttl-head-title">号码倒计时</div>
-                            <div class="ttl-head-sub">用户取号后的有效时长</div>
-                        </div>
-                    </div>
-                    <span class="ttl-badge" id="ttlCurrentBadge">180 秒</span>
+            <div class="ios-card">
+                <div class="ios-card-header">
+                    <span class="ios-card-title"><span class="emoji">⏱️</span> 号码倒计时</span>
+                    <span class="ios-card-sub" id="ttlCurrentBadge">180 秒</span>
                 </div>
-                <p class="ttl-desc">设置后对所有新订单生效；倒计时归零时用户端会自动释放号码并提示重新获取。设置保存在本机，下次打开自动恢复。</p>
-                <div class="ttl-row">
-                    <input type="number" id="customOrderTtl" min="30" max="3600" value="180" placeholder="180">
-                    <span class="ttl-unit">秒</span>
-                    <button class="btn btn-secondary ttl-save-btn" onclick="saveTtlSetting()">💾 保存</button>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label>用户取号后的有效秒数（30–3600）</label>
+                    <div class="batch-row">
+                        <input type="number" id="customOrderTtl" min="30" max="3600" value="180" placeholder="默认 180 秒">
+                        <button class="btn btn-primary" onclick="saveTtlSetting()">保存</button>
+                    </div>
                 </div>
                 <div class="ttl-quick">
-                    <span class="ttl-quick-label">快捷设置</span>
+                    <span class="ttl-quick-label">快捷</span>
                     <button class="ttl-chip" onclick="setTtlQuick(60)">60 秒</button>
                     <button class="ttl-chip" onclick="setTtlQuick(120)">120 秒</button>
                     <button class="ttl-chip" onclick="setTtlQuick(180)">180 秒</button>
@@ -663,32 +634,26 @@
                 <div id="apiSaveResult" class="hidden alert alert-success" style="margin-top: 10px;">✅ API 配置已保存</div>
             </div>
 
-            <div class="ios-card notice-card">
-                <div class="notice-head">
-                    <div class="notice-head-icon">📢</div>
-                    <div class="notice-head-text">
-                        <div class="notice-title">用户端公告</div>
-                        <div class="notice-sub">发布后显示在买家取号页面顶部</div>
-                    </div>
-                    <span class="notice-status" id="noticeStatusBadge">未发布</span>
+            <div class="ios-card">
+                <div class="ios-card-header">
+                    <span class="ios-card-title"><span class="emoji">📢</span> 用户端公告</span>
+                    <span class="ios-card-sub notice-status" id="noticeStatusBadge">未发布</span>
                 </div>
-
-                <div class="notice-field-top">
-                    <label for="configCustomNotice">公告内容</label>
-                    <span class="notice-counter" id="noticeCounter">0 字</span>
+                <div class="form-group" style="margin-bottom: 8px;">
+                    <label>公告内容（显示在用户取号页面顶部，支持换行，留空则不显示）</label>
+                    <textarea id="configCustomNotice" rows="5" placeholder="例如：首次使用请先看教程，验证码请勿分享给他人。"></textarea>
                 </div>
-                <textarea id="configCustomNotice" rows="5" placeholder="例如：首次使用请先看教程，验证码请勿分享给他人。留空则不显示公告。"></textarea>
                 <div class="notice-toolbar">
-                    <span class="notice-tip">支持换行 · 留空则不显示</span>
-                    <button type="button" class="notice-sample" onclick="insertNoticeSample()">✨ 插入示例文案</button>
+                    <span class="notice-tip" id="noticeCounter">0 字</span>
+                    <button type="button" class="notice-sample" onclick="insertNoticeSample()">插入示例文案</button>
                 </div>
 
                 <div class="notice-preview-wrap">
-                    <div class="notice-preview-label">👀 用户端预览</div>
+                    <div class="notice-preview-label">用户端预览</div>
                     <div class="notice-preview-box is-empty" id="noticePreview">公告留空时，用户端不会显示任何提示</div>
                 </div>
 
-                <button class="btn btn-primary btn-block notice-save-btn" onclick="saveNotice()">📢 保存并发布公告</button>
+                <button class="btn btn-primary btn-block" onclick="saveNotice()">保存公告</button>
                 <div id="noticeSaveResult" class="hidden alert alert-success">✅ 公告已保存并发布到用户端</div>
             </div>
 
