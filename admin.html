@@ -418,6 +418,10 @@
                 <div class="ios-card-header" style="margin-bottom: 10px;">
                     <span class="ios-card-title"><span class="emoji">📱</span> 订单创建</span>
                 </div>
+                <div class="form-group" style="margin-top: 0; margin-bottom: 10px;">
+                    <label>号码倒计时（用户取号后的有效秒数，30–3600）</label>
+                    <input type="number" id="customOrderTtl" min="30" max="3600" value="180" placeholder="默认 180 秒">
+                </div>
                 <button class="btn btn-primary btn-block" onclick="createSingleOrder()">创建新订单</button>
                 <div class="form-group" style="margin-top: 10px; margin-bottom: 10px;">
                     <label>批量创建</label>
@@ -532,6 +536,16 @@
                 <div class="form-group"><label>API 密码 (Pass)</label><input type="password" id="configApiPass" placeholder="输入接码平台密码"></div>
                 <button class="btn btn-primary btn-block" onclick="saveApiConfig()" style="margin-top: 6px;">保存 API 配置</button>
                 <div id="apiSaveResult" class="hidden alert alert-success" style="margin-top: 10px;">✅ API 配置已保存</div>
+            </div>
+
+            <div class="ios-card">
+                <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">📢</span> 用户端公告</span></div>
+                <div class="form-group">
+                    <label>公告内容（显示在用户取号页面顶部）</label>
+                    <textarea id="configCustomNotice" rows="5" placeholder="例如：首次使用请先看教程，验证码请勿分享给他人。留空则不显示公告。"></textarea>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="saveNotice()" style="margin-top: 6px;">保存公告</button>
+                <div id="noticeSaveResult" class="hidden alert alert-success" style="margin-top: 10px;">✅ 公告已保存并发布到用户端</div>
             </div>
 
             <div class="ios-card" style="text-align: center;">
@@ -669,7 +683,7 @@
                 window.recordLoaded = false;
 
                 const CONFIG_KEY = 'hao_admin_config';
-                const DEFAULT_CONFIG = { apiUser: '', apiPass: '', sid: '24085', ascription: '', paragraph: '', exclude: '', uid: '' };
+                const DEFAULT_CONFIG = { apiUser: '', apiPass: '', sid: '24085', ascription: '', paragraph: '', exclude: '', uid: '', customNotice: '' };
 
                 function getStoredConfig() {
                     try {
@@ -686,6 +700,8 @@
                     document.getElementById('configParagraph').value  = cfg.paragraph || '';
                     document.getElementById('configExclude').value    = cfg.exclude || '';
                     document.getElementById('configUid').value        = cfg.uid || '';
+                    const noticeEl = document.getElementById('configCustomNotice');
+                    if (noticeEl) noticeEl.value = cfg.customNotice || '';
                 }
 
                 function collectConfig() {
@@ -696,7 +712,8 @@
                         ascription: document.getElementById('configAscription').value,
                         paragraph:  document.getElementById('configParagraph').value.trim(),
                         exclude:    document.getElementById('configExclude').value.trim(),
-                        uid:        document.getElementById('configUid').value.trim()
+                        uid:        document.getElementById('configUid').value.trim(),
+                        customNotice: (document.getElementById('configCustomNotice') || {}).value?.trim() || ''
                     };
                 }
 
@@ -713,7 +730,8 @@
                             ascription: data.ascription || '',
                             paragraph:  data.paragraph || '',
                             exclude:    data.exclude || '',
-                            uid:        data.uid || ''
+                            uid:        data.uid || '',
+                            customNotice: data.customNotice || ''
                         };
                         localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
                         applyConfigToForm(cfg);
@@ -733,7 +751,8 @@
                         ascription: cfg.ascription || '',
                         paragraph:  cfg.paragraph || '',
                         exclude:    cfg.exclude || '',
-                        uid:        cfg.uid || ''
+                        uid:        cfg.uid || '',
+                        customNotice: cfg.customNotice || ''
                     });
                     const resp = await fetch(`${API_BASE}?${qs.toString()}`);
                     const data = await resp.json();
@@ -772,6 +791,19 @@
                     showToast('✅ 基础配置已保存（已同步到云端）');
                 };
 
+                window.saveNotice = async function() {
+                    showToast('⏳ 正在发布公告...');
+                    try {
+                        await persistConfig(collectConfig());
+                    } catch(e) {
+                        showToast('⚠️ 公告保存失败: ' + e.message);
+                        return;
+                    }
+                    const el = document.getElementById('noticeSaveResult');
+                    el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2000);
+                    showToast('✅ 公告已发布到用户端');
+                };
+
                 /* ---------- 订单创建 ---------- */
                 async function createOrderOnly(specifiedPhone = null) {
                     const oid = 'HZ'
@@ -779,6 +811,11 @@
                         + Math.random().toString(36).substring(2, 6).toUpperCase();
                     const curCfg = getStoredConfig();
                     let apiUrl = `${API_BASE}?action=createOrder&oid=${oid}&sid=${curCfg.sid}`;
+                    const ttlEl = document.getElementById('customOrderTtl');
+                    const ttlSec = parseInt(ttlEl && ttlEl.value, 10);
+                    if (Number.isFinite(ttlSec) && ttlSec >= 30 && ttlSec <= 3600) {
+                        apiUrl += `&ttl=${ttlSec}`;
+                    }
                     if (specifiedPhone) {
                         apiUrl += `&phone=${encodeURIComponent(specifiedPhone)}`;
                     } else {

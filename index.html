@@ -177,8 +177,50 @@
         .status-warning { background: rgba(255, 149, 0, 0.1); border: 1px solid rgba(255, 149, 0, 0.2); color: #B25900; }
         .status-error { background: rgba(255, 59, 48, 0.1); border: 1px solid rgba(255, 59, 48, 0.2); color: var(--danger); }
 
-        .countdown { font-size: 18px; font-weight: 600; color: var(--warning); margin-top: 8px; }
-        
+        .countdown-card {
+            background: rgba(255, 149, 0, 0.08);
+            border: 1.5px solid rgba(255, 149, 0, 0.25);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            margin: 14px 0 0;
+            text-align: center;
+        }
+        .countdown-card .cd-label { font-size: 13px; color: #B25900; font-weight: 600; }
+        .countdown-card .cd-num { font-size: 26px; font-weight: 700; color: var(--warning); line-height: 1.3; margin: 2px 0; font-variant-numeric: tabular-nums; }
+        .countdown-card .cd-track { height: 6px; border-radius: 999px; background: rgba(255, 149, 0, 0.15); overflow: hidden; margin: 6px 0; }
+        .countdown-card .cd-fill { height: 100%; width: 100%; border-radius: 999px; background: var(--warning); transition: width 1s linear; }
+        .countdown-card.cd-urgent { background: rgba(255, 59, 48, 0.09); border-color: rgba(255, 59, 48, 0.3); }
+        .countdown-card.cd-urgent .cd-label { color: var(--danger); }
+        .countdown-card.cd-urgent .cd-num { color: var(--danger); }
+        .countdown-card.cd-urgent .cd-track { background: rgba(255, 59, 48, 0.15); }
+        .countdown-card.cd-urgent .cd-fill { background: var(--danger); }
+
+        .custom-notice-box {
+            padding: 14px 16px 14px 34px;
+            background: linear-gradient(135deg, rgba(255, 149, 0, 0.10), rgba(255, 149, 0, 0.04));
+            border: 1.5px solid rgba(255, 149, 0, 0.3);
+            border-radius: var(--radius-sm);
+            margin: 12px 0 16px;
+            text-align: left;
+            font-size: 14px;
+            color: #B25900;
+            font-weight: 600;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            position: relative;
+        }
+        .custom-notice-box::before {
+            content: "📢";
+            position: absolute;
+            top: -9px;
+            left: 12px;
+            background: #fff;
+            padding: 0 4px;
+            font-size: 15px;
+            border-radius: 4px;
+        }
+
         /* 隐藏了轮询指示器 */
         .polling-indicator { display: none !important; }
         .text-quaternary { display: none !important; }
@@ -667,6 +709,8 @@
                 <div class="order-id" id="orderIdDisplay" title="点击复制订单号"></div>
             </div>
 
+            <div id="customNoticeBox" class="custom-notice-box hidden"></div>
+
             <div id="lockedBox" class="hidden">
                 <div class="locked-banner">
                     <span class="icon">🔒</span>
@@ -688,7 +732,7 @@
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtn" style="font-size: 15px; padding: 15px 10px;">
                     我已阅读教程，获取号码
                 </button>
-                <p class="text-tertiary" style="margin-top: 16px;">点击后获取手机号，有效期 180 秒</p>
+                <p class="text-tertiary" style="margin-top: 16px;">点击后获取手机号，有效期 <span id="initTtlText">180</span> 秒</p>
             </div>
 
             <div id="phoneBox" class="hidden">
@@ -703,6 +747,13 @@
                     <div class="phone-number" id="phoneDisplay">---</div>
                 </div>
                 <button class="btn-copy" onclick="copyPhone()">复制手机号</button>
+
+                <div class="countdown-card" id="countdownCard">
+                    <div class="cd-label">⏳ 号码有效期倒计时</div>
+                    <div class="cd-num" id="countdownDisplay">180s</div>
+                    <div class="cd-track"><div class="cd-fill" id="countdownFill"></div></div>
+                    <div class="cd-label" style="font-size:12px;opacity:0.85;">倒计时结束号码将自动释放</div>
+                </div>
 
                 <!-- 精准修改：仅调整此块红字的字体大小与文案 -->
                 <div style="margin-top: 18px; padding: 16px 12px; background: rgba(255, 59, 48, 0.08); border: 1.5px solid rgba(255, 59, 48, 0.25); border-radius: var(--radius-sm); text-align: center;">
@@ -720,8 +771,6 @@
                         </span>
                     </div>
 
-                    <div id="countdownDisplay" class="hidden">180s</div>
-
                     <div class="polling-indicator" id="pollingIndicator">
                         <span class="polling-dot"></span>
                         <span>正在轮询验证码...</span>
@@ -736,7 +785,7 @@
             </div>
 
             <div id="timeoutBox" class="hidden">
-                <div class="status-text status-warning">⏰ 手机号已过期（180秒未收到验证码）</div>
+                <div class="status-text status-warning">⏰ 手机号已过期（<span id="timeoutTtlText">180</span>秒未收到验证码）</div>
                 <p class="text-tertiary" style="margin-top: 8px;">号码已自动释放，请重新获取新号码</p>
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top: 16px;">重新获取手机号</button>
             </div>
@@ -921,10 +970,11 @@
             'use strict';
 
             const API_BASE = '/api/order';
-            const TIMEOUT_SEC = 180;
             const POLL_INTERVAL = 4000;
             const MAX_RETRIES = 46;
+            const DEFAULT_TTL = 180;
 
+            let currentTtl = DEFAULT_TTL;
             let currentOid = null;
             let currentSid = '24085';
             let currentPhone = null;
@@ -952,6 +1002,11 @@
             const phoneDisplayDone = document.getElementById('phoneDisplayDone');
             const codeDisplay = document.getElementById('codeDisplay');
             const countdownDisplay = document.getElementById('countdownDisplay');
+            const countdownFill = document.getElementById('countdownFill');
+            const countdownCard = document.getElementById('countdownCard');
+            const customNoticeBox = document.getElementById('customNoticeBox');
+            const initTtlText = document.getElementById('initTtlText');
+            const timeoutTtlText = document.getElementById('timeoutTtlText');
             const errorMessage = document.getElementById('errorMessage');
             const getPhoneBtn = document.getElementById('getPhoneBtn');
             const getPhoneBtnTimeout = document.getElementById('getPhoneBtnTimeout');
@@ -1109,6 +1164,30 @@
                 return (str.match(/\d+/g) || []).join('');
             }
 
+            // 统一更新各处 TTL 文案
+            function updateTtlText(ttl) {
+                const sec = parseInt(ttl, 10);
+                if (!Number.isFinite(sec) || sec <= 0) return;
+                currentTtl = sec;
+                if (initTtlText) initTtlText.textContent = sec;
+                if (timeoutTtlText) timeoutTtlText.textContent = sec;
+            }
+
+            // 加载管理端配置的公告（只请求公告接口，不含敏感信息）
+            async function loadNotice() {
+                try {
+                    const resp = await fetch(`${API_BASE}?action=getNotice`);
+                    const data = await resp.json();
+                    const text = data && data.customNotice ? String(data.customNotice).trim() : '';
+                    if (text) {
+                        customNoticeBox.textContent = text;
+                        customNoticeBox.classList.remove('hidden');
+                    }
+                } catch (e) {
+                    console.warn('公告加载失败', e);
+                }
+            }
+
             window.copyPhone = function() {
                 const phone = currentPhone || phoneDisplay.textContent.trim();
                 if (!phone || phone === '---') return;
@@ -1194,6 +1273,7 @@
 
                     try {
                         const statusData = await apiCall('status');
+                        if (statusData.ttl) updateTtlText(statusData.ttl);
 
                         if (statusData.status === 'expired') {
                             handleExpired();
@@ -1214,6 +1294,7 @@
 
                         if (statusData.status === 'active') {
                             const sms = await apiCall('getSMS');
+                            if (sms.ttl) updateTtlText(sms.ttl);
 
                             if (sms.status === 'expired') {
                                 handleExpired();
@@ -1257,6 +1338,7 @@
 
                 try {
                     const data = await apiCall('getPhone');
+                    if (data.ttl) updateTtlText(data.ttl);
 
                     if (data.status === 'done') {
                         handleGotCode(data.phone, data.code);
@@ -1285,21 +1367,43 @@
 
             function startCountdown(expireTs) {
                 if (countdownTimer) clearInterval(countdownTimer);
-                const update = () => {
-                    if (isOrderLocked || isOrderExpired) { clearInterval(countdownTimer); return; }
-                    const remain = Math.max(0, Math.ceil((expireTs - Date.now()) / 1000));
+                const totalMs = Math.max(1, currentTtl * 1000);
+                let firedExpire = false;
+
+                const update = async () => {
+                    if (isOrderLocked || isOrderExpired || isOrderDone) { clearInterval(countdownTimer); return; }
+                    const remainMs = Math.max(0, expireTs - Date.now());
+                    const remain = Math.ceil(remainMs / 1000);
+
                     countdownDisplay.textContent = remain + 's';
+                    if (countdownFill) {
+                        countdownFill.style.width = Math.min(100, Math.max(0, remainMs / totalMs * 100)) + '%';
+                    }
+                    if (countdownCard) {
+                        countdownCard.classList.toggle('cd-urgent', remain <= 30);
+                    }
+
                     if (remain > 0) {
                         releaseBtn.disabled = true;
                         releaseBtn.textContent = `释放手机号，重新获取（${remain}秒后可操作）`;
-                    } else {
-                        clearInterval(countdownTimer);
-                        countdownTimer = null;
-                        releaseBtn.disabled = false;
-                        releaseBtn.textContent = '释放手机号，重新获取';
-                        setStatus('号码即将释放，可稍候自动换新号', 'warning');
+                        return;
                     }
+
+                    // 倒计时归零：停表并主动请求 status，让后端立即释放号码
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                    if (firedExpire) return;
+                    firedExpire = true;
+                    setStatus('号码已到期，正在自动释放...', 'warning');
+                    try {
+                        const data = await apiCall('status');
+                        if (data && data.ttl) updateTtlText(data.ttl);
+                    } catch (e) {
+                        console.warn('到期释放请求失败', e);
+                    }
+                    handleExpired();
                 };
+
                 update();
                 countdownTimer = setInterval(update, 1000);
             }
@@ -1324,6 +1428,7 @@
                 if (!currentOid) return;
                 try {
                     const data = await apiCall('status');
+                    if (data.ttl) updateTtlText(data.ttl);
 
                     if (data.status === 'invalid' || data.status === 'released') {
                         isOrderLocked = true;
@@ -1432,6 +1537,7 @@
 
                 noOrderView.classList.add('hidden');
                 orderView.classList.remove('hidden');
+                loadNotice();
                 checkOrder();
             })();
 
