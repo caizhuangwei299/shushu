@@ -80,7 +80,7 @@
         .ios-card-sub { font-size: 12px; color: var(--text-tertiary); font-weight: 400; }
 
         /* ===== 顶部管理卡片 ===== */
-        .admin-header-card { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+        .admin-header-card { padding: 18px 18px; display: flex; align-items: center; justify-content: space-between; }
         .admin-header-left { display: flex; flex-direction: column; gap: 4px; }
         .admin-header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; display: flex; align-items: center; gap: 6px; }
         .admin-balance-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
@@ -196,9 +196,9 @@
         .record-item .phone { font-size: 16px; font-weight: 700; color: var(--text-primary); letter-spacing: 1px; }
         .record-item .oid { font-size: 12px; color: var(--text-tertiary); background: rgba(255, 255, 255, 0.8); padding: 2px 10px; border-radius: 12px; border: 1px solid var(--separator); }
         .reuse-tag { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 600; color: #5856D6; background: rgba(88, 86, 214, 0.10); border: 1px solid rgba(88, 86, 214, 0.22); padding: 2px 7px; border-radius: 10px; letter-spacing: 0; vertical-align: middle; }
-        .record-item .row-2 { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-secondary); }
+        .record-item .row-2 { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: var(--text-secondary); }
         
-        .record-item .row-3 { display: flex; justify-content: flex-end; font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+        .record-item .row-3 { display: flex; justify-content: flex-end; font-size: 12px; color: var(--text-tertiary); margin-top: 4px; }
 
         .badge-new { background: rgba(142, 142, 147, 0.15); color: var(--text-secondary); }
         .badge-active { background: rgba(0, 122, 255, 0.12); color: var(--primary); }
@@ -217,7 +217,7 @@
         .btn-page:disabled { opacity: 0.4; cursor: not-allowed; color: var(--text-tertiary); }
         .page-info { font-size: 13px; color: var(--text-secondary); font-weight: 500; padding: 0 8px; }
         .page-info strong { color: var(--primary); font-weight: 700; font-size: 15px; }
-        .hint-text { font-size: 12px; color: var(--text-quaternary); text-align: center; margin-top: 8px; }
+        .hint-text { font-size: 12.5px; color: var(--text-quaternary); text-align: center; margin-top: 10px; line-height: 1.6; }
 
         /* ===== 折叠面板 ===== */
         .config-collapse { overflow: hidden; transition: max-height 0.4s ease, margin-top 0.4s ease; max-height: 1000px; margin-top: 12px; }
@@ -225,7 +225,7 @@
 
         /* ===== 批量接码 ===== */
         .batch-phone-list {
-            display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
+            display: flex; flex-direction: column; gap: 10px; margin-top: 16px;
             max-height: 340px; overflow-y: auto; -webkit-overflow-scrolling: touch;
             overscroll-behavior-y: contain;
         }
@@ -233,11 +233,11 @@
         .batch-phone-list::-webkit-scrollbar-thumb { background: var(--separator); border-radius: 4px; }
 
         .batch-item {
-            display: flex; align-items: center; gap: 8px;
+            display: flex; align-items: center; gap: 10px;
             background: rgba(255, 255, 255, 0.55);
             border: 1px solid rgba(255, 255, 255, 0.9);
             border-radius: var(--radius-sm);
-            padding: 9px 10px;
+            padding: 12px 12px;
             transition: background 0.2s;
         }
         .batch-item:hover { background: rgba(255, 255, 255, 0.85); }
@@ -315,7 +315,7 @@
             .stat-item { padding: 8px; min-width: 70px; }
             .stat-item .num { font-size: 16px; }
             .stat-item .label { font-size: 11px; }
-            .batch-item { padding: 7px 8px; gap: 6px; }
+            .batch-item { padding: 10px 9px; gap: 8px; }
             .batch-item .batch-phone { font-size: 13.5px; padding: 2px 6px; letter-spacing: 0.3px; }
             .batch-item .batch-code { font-size: 12px; padding: 2px 7px; letter-spacing: 1px; }
             .batch-item .batch-actions { gap: 4px; }
@@ -323,16 +323,16 @@
             .nav-item .text { font-size: 10px; letter-spacing: 0; }
         }
 
-        /* ===== v2 · 适度紧凑布局 + 功能卡片（覆盖上方旧紧凑规则） ===== */
-        .view { padding: 18px 14px 26px; }
-        .ios-card { padding: 16px 16px 18px; margin-bottom: 13px; border-radius: 20px; }
-        .ios-card-header { margin-bottom: 12px; }
+        /* ===== v3 · 舒适间距布局 + 功能卡片（覆盖上方旧紧凑规则） ===== */
+        .view { padding: 22px 16px 32px; }
+        .ios-card { padding: 20px 18px 22px; margin-bottom: 18px; border-radius: 20px; }
+        .ios-card-header { margin-bottom: 16px; }
         .ios-card-title { font-size: 16px; }
         .ios-card-title .emoji { font-size: 19px; }
-        .form-group { margin-bottom: 12px; }
-        .form-group label { font-size: 12.5px; margin-bottom: 6px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { font-size: 13px; margin-bottom: 7px; }
         .form-group input, .form-group select, .form-group textarea {
-            width: 100%; padding: 10px 12px; font-size: 13.5px; border-radius: 12px;
+            width: 100%; padding: 12px 14px; font-size: 14px; border-radius: 12px;
             background: var(--input-bg); border: 1px solid var(--separator);
             color: var(--text-primary); outline: none; transition: all var(--transition); font-family: var(--font);
         }
@@ -340,38 +340,39 @@
             border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,122,255,0.12); background: #fff;
         }
         .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-quaternary); }
-        .form-grid-2 { gap: 12px; }
-        .btn { min-height: 38px; padding: 9px 16px; font-size: 13.5px; }
-        .btn-sm { min-height: 28px; padding: 5px 11px; font-size: 11.5px; }
-        .btn-ghost { min-height: 32px; }
-        .batch-row { gap: 10px; }
-        .batch-row .btn { min-height: 38px; }
-        .alert { padding: 9px 12px; font-size: 12.5px; margin-top: 10px; }
-        .search-box { margin-bottom: 14px; padding: 9px 14px; }
-        .stats-bar { gap: 12px; margin-bottom: 14px; }
-        .stat-item { padding: 12px 13px; }
-        .stat-item .num { font-size: 20px; }
-        .record-list { gap: 11px; }
-        .record-item { padding: 13px 14px; gap: 8px; border-radius: var(--radius-sm); }
+        .form-grid-2 { gap: 14px; }
+        .btn { min-height: 44px; padding: 11px 18px; font-size: 14px; }
+        .btn-sm { min-height: 30px; padding: 5px 12px; font-size: 12px; }
+        .btn-ghost { min-height: 34px; }
+        .btn-copy { padding: 10px 14px; font-size: 13px; }
+        .batch-row { gap: 12px; }
+        .batch-row .btn { min-height: 44px; }
+        .alert { padding: 11px 14px; font-size: 13px; margin-top: 12px; }
+        .search-box { margin-bottom: 18px; padding: 11px 16px; }
+        .stats-bar { gap: 12px; margin-bottom: 18px; }
+        .stat-item { padding: 14px 14px; }
+        .stat-item .num { font-size: 21px; }
+        .record-list { gap: 12px; }
+        .record-item { padding: 16px 16px; gap: 10px; border-radius: var(--radius-sm); }
         .record-item .phone { font-size: 16px; }
-        .ios-list { margin-top: 10px; }
-        .ios-list-item { padding: 9px 12px; }
-        .order-link-box { padding: 10px 12px; margin: 10px 0 8px; }
-        .pagination { margin-top: 18px; padding-top: 16px; }
-        .btn-page { min-height: 38px; padding: 9px 16px; }
-        .empty-state { padding: 40px 0; }
-        .config-collapse { margin-top: 12px; }
+        .ios-list { margin-top: 12px; }
+        .ios-list-item { padding: 11px 14px; }
+        .order-link-box { padding: 12px 14px; margin: 12px 0 10px; font-size: 13px; line-height: 1.7; }
+        .pagination { margin-top: 22px; padding-top: 18px; }
+        .btn-page { min-height: 42px; padding: 10px 18px; }
+        .empty-state { padding: 46px 0; }
+        .config-collapse { margin-top: 16px; }
 
         /* --- 公告卡片辅助样式（沿用 ios-card 原生主题） --- */
         .notice-status { font-size: 12px; color: var(--text-tertiary); font-weight: 400; }
         .notice-status.is-on { color: #1d8b3c; font-weight: 600; }
-        .notice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 7px; flex-wrap: wrap; }
+        .notice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
         .notice-tip { font-size: 12px; color: var(--text-tertiary); }
         .notice-counter { font-size: 11px; color: var(--text-quaternary); font-weight: 600; }
         .notice-sample { border: none; background: transparent; color: var(--primary); font-size: 12px; font-weight: 500; cursor: pointer; padding: 2px 0; font-family: var(--font); }
         .notice-sample:hover { text-decoration: underline; }
-        .notice-preview-wrap { margin: 13px 0; }
-        .notice-preview-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: 7px; }
+        .notice-preview-wrap { margin: 18px 0; }
+        .notice-preview-label { font-size: 12.5px; color: var(--text-tertiary); margin-bottom: 9px; }
         .notice-preview-box {
             padding: 11px 13px 11px 32px; background: linear-gradient(135deg, rgba(255,149,0,0.10), rgba(255,149,0,0.04));
             border: 1.5px solid rgba(255,149,0,0.3); border-radius: var(--radius-sm);
@@ -382,17 +383,19 @@
         .notice-preview-box.is-empty { color: var(--text-quaternary); font-weight: 400; background: var(--input-bg); border: 1px dashed var(--separator); }
         .notice-preview-box.is-empty::before { content: "👀"; }
 
-        /* --- 小屏微调（保持适度紧凑） --- */
+        /* --- 小屏微调（保持舒适间距） --- */
         @media (max-width: 420px) {
-            .view { padding: 15px 11px 22px; }
-            .ios-card { padding: 13px 13px 15px; margin-bottom: 11px; }
-            .form-group { margin-bottom: 11px; }
-            .form-group label { font-size: 12px; }
-            .form-group input, .form-group select, .form-group textarea { padding: 9px 11px; font-size: 13px; }
-            .btn { min-height: 36px; padding: 8px 13px; font-size: 12.5px; }
-            .ios-card-title { font-size: 15px; }
-            .record-item { padding: 12px; }
-            .stat-item { padding: 10px 9px; }
+            .view { padding: 18px 13px 26px; }
+            .ios-card { padding: 17px 15px 19px; margin-bottom: 15px; }
+            .ios-card-header { margin-bottom: 14px; }
+            .form-group { margin-bottom: 15px; }
+            .form-group label { font-size: 12.5px; }
+            .form-group input, .form-group select, .form-group textarea { padding: 11px 12px; font-size: 13.5px; }
+            .btn { min-height: 42px; padding: 10px 14px; font-size: 13.5px; }
+            .ios-card-title { font-size: 15.5px; }
+            .record-item { padding: 15px 14px; }
+            .stat-item { padding: 13px 11px; }
+            .order-link-box { font-size: 12.5px; }
         }
     </style>
 </head>
@@ -436,33 +439,33 @@
                         <div data-page-node-id="kGuQ8HHKJUtnK9CzKEFE3h" class="form-group"><label data-page-node-id="58dyn6LM2ny7TPgPeSxT3S">排除号段 (exclude)</label><input data-page-node-id="RoVJW63w7RRq7bQ183gxcl" type="text" id="configExclude" placeholder="留空限制，如170"></div>
                         <div data-page-node-id="Bsv7OcCoo7bNS6YPxRvjFy" class="form-group full-width"><label data-page-node-id="sYsUOHtUXYqtJs0ZNSfaWr">对接码 (示例：24555-RQUBO7NB3J)</label><input data-page-node-id="CIGNEJhpAV3wp7OpmpVaSq" type="text" id="configUid" placeholder="留空为不限制，只取该对接码号码"></div>
                     </div>
-                    <button data-page-node-id="QtZFxwatHaTwbdl1zibwe1" class="btn btn-primary btn-block" onclick="saveBaseConfig()" style="margin-top:10px">保存基础配置</button>
-                    <div data-page-node-id="AgBj2sUAE6B3pDl25na64b" id="baseSaveResult" class="hidden alert alert-success" style="margin-top:8px">✅ 基础配置已保存</div>
+                    <button data-page-node-id="QtZFxwatHaTwbdl1zibwe1" class="btn btn-primary btn-block" onclick="saveBaseConfig()" style="margin-top:18px">保存基础配置</button>
+                    <div data-page-node-id="AgBj2sUAE6B3pDl25na64b" id="baseSaveResult" class="hidden alert alert-success" style="margin-top:12px">✅ 基础配置已保存</div>
                 </div>
             </div>
 
             <div data-page-node-id="CWdxpT6ispG4e9E1CO2NDK" class="ios-card">
-                <div class="ios-card-header" style="margin-bottom: 10px;">
+                <div class="ios-card-header" style="margin-bottom: 16px;">
                     <span class="ios-card-title"><span class="emoji">📱</span> 订单创建</span>
                     <span class="ios-card-sub" id="ttlCurrentBadge">180 秒</span>
                 </div>
                 <button data-page-node-id="NI5UTBKhvXrML5nUQLQrSJ" class="btn btn-primary btn-block" onclick="createSingleOrder()">创建新订单</button>
-                <div data-page-node-id="EmlTaQFI5Cxj8YYAv7FS4D" class="form-group" style="margin-top:10px;margin-bottom:10px">
+                <div data-page-node-id="EmlTaQFI5Cxj8YYAv7FS4D" class="form-group" style="margin-top:18px;margin-bottom:16px">
                     <label data-page-node-id="mpmBF7gBydljk7bOjtTV5x">号码倒计时</label>
                     <div data-page-node-id="hPLghihlXbrxokVSusBGJB" class="batch-row">
                         <input data-page-node-id="JfpNk5xiO7p6SPCAV4FNp0" type="number" id="customOrderTtl" min="30" max="3600" value="180" placeholder="默认 180 秒">
                         <button data-page-node-id="dLr9Re3I0l4E0MNsSFDUZb" class="btn btn-primary" onclick="saveTtlSetting()">保存</button>
                     </div>
                 </div>
-                <div class="form-group" style="margin-top:10px;margin-bottom:10px">
+                <div class="form-group" style="margin-top:18px;margin-bottom:16px">
                     <label>同一号码多次接码</label>
                     <div class="batch-row">
                         <input type="number" id="customMaxRecv" min="1" max="20" value="1" placeholder="1 = 单次接码">
                         <button class="btn btn-primary" onclick="saveMaxRecvSetting()">保存</button>
                     </div>
-                    <div class="hint-text" style="margin-top:6px">1 = 单次接码；≥2 = 该链接可接 N 次，第 2 次起沿用同一号码</div>
+                    <div class="hint-text" style="margin-top:9px">1 = 单次接码；≥2 = 该链接可接 N 次，第 2 次起沿用同一号码</div>
                 </div>
-                <div data-page-node-id="NNWIDNEJkKpSK0V5bRxNaq" class="form-group" style="margin-top:10px;margin-bottom:10px">
+                <div data-page-node-id="NNWIDNEJkKpSK0V5bRxNaq" class="form-group" style="margin-top:18px;margin-bottom:16px">
                     <label data-page-node-id="ogv3fJoleikkazQfWHMuk1">批量创建</label>
                     <div data-page-node-id="JnTjYiqaZ4rsotAdzwZw6A" class="batch-row">
                         <input data-page-node-id="Dgl5G3S16wnlr1LBFOp9Qv" type="number" id="batchCount" min="1" max="50" value="5">
@@ -476,19 +479,19 @@
                         <button data-page-node-id="AfxaKtHKe14GpNHxeZIR0A" class="btn btn-primary" onclick="createCustomPhoneOrder()">指定创建</button>
                     </div>
                 </div>
-                <div data-page-node-id="HkxJxE5b1TEbpEiodjrXlY" id="orderResult" class="hidden" style="margin-top:10px">
-                    <div data-page-node-id="uJdtyZxJXZopOuBE4CUKWj" class="alert alert-success" id="orderSuccessMsg" style="margin-top:0;padding:6px 10px;font-size:12px">✅ 订单已创建</div>
-                    <div data-page-node-id="cBjr9FfjqVlT0TBNH1HknV" style="font-size:12px;color:var(--text-tertiary);margin:4px 0 2px">复制链接发送给买家：</div>
-                    <div data-page-node-id="IEMqkme8tlGGJVvptzjYBb" class="order-link-box" id="orderLinkText" style="max-height:120px;padding:8px 10px;font-size:12px"></div>
-                    <div data-page-node-id="oEBqMWBlcjT07xZnkPkbNk" style="display:flex;gap:8px;margin-top:6px">
-                        <button data-page-node-id="uKVv6lPXncKDzfufXGFp5K" class="btn-copy" onclick="copyText('orderLinkText')" style="padding:6px 12px;font-size:12px;flex:1">📋 复制纯链接</button>
-                        <button data-page-node-id="Ay1O7hyvHmWkFYkF5uk9eD" class="btn-copy btn-copy-notice" onclick="copyWithNotice()" style="padding:6px 12px;font-size:12px;flex:1">📋 临时复制(带提示)</button>
+                <div data-page-node-id="HkxJxE5b1TEbpEiodjrXlY" id="orderResult" class="hidden" style="margin-top:18px">
+                    <div data-page-node-id="uJdtyZxJXZopOuBE4CUKWj" class="alert alert-success" id="orderSuccessMsg" style="margin-top:0;padding:10px 12px;font-size:13px">✅ 订单已创建</div>
+                    <div data-page-node-id="cBjr9FfjqVlT0TBNH1HknV" style="font-size:12.5px;color:var(--text-tertiary);margin:12px 0 7px">复制链接发送给买家：</div>
+                    <div data-page-node-id="IEMqkme8tlGGJVvptzjYBb" class="order-link-box" id="orderLinkText" style="max-height:150px;padding:12px 14px;font-size:13px"></div>
+                    <div data-page-node-id="oEBqMWBlcjT07xZnkPkbNk" style="display:flex;gap:10px;margin-top:10px">
+                        <button data-page-node-id="uKVv6lPXncKDzfufXGFp5K" class="btn-copy" onclick="copyText('orderLinkText')" style="padding:10px 12px;font-size:13px;flex:1">📋 复制纯链接</button>
+                        <button data-page-node-id="Ay1O7hyvHmWkFYkF5uk9eD" class="btn-copy btn-copy-notice" onclick="copyWithNotice()" style="padding:10px 12px;font-size:13px;flex:1">📋 临时复制(带提示)</button>
                     </div>
                 </div>
             </div>
 
             <div data-page-node-id="KmSSGuJJlWjUH54DHFYPP5" class="ios-card">
-                <div class="ios-card-header" style="margin-bottom: 10px;">
+                <div class="ios-card-header" style="margin-bottom: 16px;">
                     <span class="ios-card-title"><span class="emoji">🔒</span> 释放链接</span>
                     <span class="ios-card-sub">使订单失效</span>
                 </div>
@@ -496,7 +499,7 @@
                     <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号</label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx"></div>
                     <button data-page-node-id="UKtAtMYDmJakAxBLlycx2k" class="btn btn-danger" onclick="lockOrder()">释放</button>
                 </div>
-                <div data-page-node-id="Z5qTmXyhT21ReyYdeBmacC" id="lockResult" class="hidden alert" style="margin-top:10px"></div>
+                <div data-page-node-id="Z5qTmXyhT21ReyYdeBmacC" id="lockResult" class="hidden alert" style="margin-top:14px"></div>
             </div>
         </div>
 
@@ -546,7 +549,7 @@
         <!-- ============ Tab 3: 批量接码 ============ -->
         <div data-page-node-id="rtFNLOgXvT7Sg6g0G40hYR" id="tab-batch" class="view">
             <div data-page-node-id="EdZRhSzW7Kzky4UpMDcbeE" class="ios-card">
-                <div data-page-node-id="25foxcAjGwtMkXALNpaOyB" class="ios-card-header" style="margin-bottom:10px">
+                <div data-page-node-id="25foxcAjGwtMkXALNpaOyB" class="ios-card-header" style="margin-bottom:16px">
                     <span data-page-node-id="R5GgrJC8Fs1aSOyys830sI" class="ios-card-title"><span data-page-node-id="vyPpBFeZJM6icbSbKxWRe9" class="emoji">⚡</span> 批量接码</span>
                     <div data-page-node-id="6POljZKWrz7D6uyyt3s06t" style="display:flex;align-items:center;gap:8px">
                         <span data-page-node-id="rYghJbYcZMCJAOS02CuTmQ" class="ios-card-sub" id="batchStatusText"></span>
@@ -573,8 +576,8 @@
                 <div data-page-node-id="LLAb9S5qgKJTXrljJqSjzQ" class="ios-card-header"><span data-page-node-id="qDXYvksZNrdZMajberHAWi" class="ios-card-title"><span data-page-node-id="jOxg5KKECvOn0exbGLnaHB" class="emoji">🔑</span> API 账号配置</span></div>
                 <div data-page-node-id="6qP2aecAVFgKfyOa7BTCvI" class="form-group"><label data-page-node-id="9qCjtLE5LcRkICIRipnwFT">API 账号 (User)</label><input data-page-node-id="igKcegJNjjp707emaOAAYb" type="text" id="configApiUser" placeholder="输入接码平台账号"></div>
                 <div data-page-node-id="rpBP3EoOsVWmAHWZ7x6OdB" class="form-group"><label data-page-node-id="eNQ3rxrtSBVZSoN5nTrpLc">API 密码 (Pass)</label><input data-page-node-id="OSCf6NaVGM3l0he7GtRyyA" type="password" id="configApiPass" placeholder="输入接码平台密码"></div>
-                <button data-page-node-id="Cwg6DnSjskD39t6I0lx7Ov" class="btn btn-primary btn-block" onclick="saveApiConfig()" style="margin-top:6px">保存 API 配置</button>
-                <div data-page-node-id="EL2aGFxyVldLwXNXeHdH3O" id="apiSaveResult" class="hidden alert alert-success" style="margin-top:10px">✅ API 配置已保存</div>
+                <button data-page-node-id="Cwg6DnSjskD39t6I0lx7Ov" class="btn btn-primary btn-block" onclick="saveApiConfig()" style="margin-top:14px">保存 API 配置</button>
+                <div data-page-node-id="EL2aGFxyVldLwXNXeHdH3O" id="apiSaveResult" class="hidden alert alert-success" style="margin-top:12px">✅ API 配置已保存</div>
             </div>
 
             <div data-page-node-id="zsn4obBcy5pevFfSVKJyLb" class="ios-card">
@@ -582,7 +585,7 @@
                     <span data-page-node-id="MVbDUYJvPMWuMv7GkEGJXP" class="ios-card-title"><span data-page-node-id="rTFJZplrnlIlcxGAtqguLJ" class="emoji">📢</span> 用户端公告</span>
                     <span data-page-node-id="y69aurPQm6kAdfzgFC13Hu" class="ios-card-sub notice-status" id="noticeStatusBadge">未发布</span>
                 </div>
-                <div data-page-node-id="mbp5lkXk50NSKwwWhQqHZC" class="form-group" style="margin-bottom:8px">
+                <div data-page-node-id="mbp5lkXk50NSKwwWhQqHZC" class="form-group" style="margin-bottom:12px">
                     <label data-page-node-id="Qq9faIW0wjsBT5orOYpHJb">公告内容（显示在用户取号页面顶部，支持换行，留空则不显示）</label>
                     <textarea data-page-node-id="4ixSaYaVfHYhSAzct4fgpx" id="configCustomNotice" rows="5" placeholder="例如：首次使用请先看教程，验证码请勿分享给他人。"></textarea>
                 </div>
