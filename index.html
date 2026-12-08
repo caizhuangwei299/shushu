@@ -114,14 +114,15 @@
         }
 
         /* 已完成：继续接码 */
-        #continueBox { margin-top: 12px; }
+        #continueBox { margin-top: 10px; }
         #continueBox .btn-primary {
-            font-size: 15px;
-            padding: 14px 12px;
+            font-size: 14.5px;
+            padding: 12px 12px;
+            min-height: 46px;
         }
         #continueHint {
-            margin-top: 9px;
-            font-size: 12.5px;
+            margin-top: 7px;
+            font-size: 12px;
             color: var(--text-tertiary);
             line-height: 1.5;
         }
@@ -263,13 +264,9 @@
         .header .logo { font-size: 26px; }
         .header .logo .emoji { font-size: 29px; }
 
-        .custom-notice-box { padding: 12px 14px 10px 32px; margin: 10px 0 12px; font-size: 13.5px; line-height: 1.55; }
-        .notice-text.is-clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-        .notice-toggle {
-            display: block; margin: 6px 0 0 auto; border: none; background: transparent;
-            color: #B25900; font-size: 12px; font-weight: 700; padding: 2px 0;
-            font-family: var(--font); cursor: pointer; text-decoration: underline;
-        }
+        /* 公告：完整显示（不折叠），字号与留白收紧 */
+        .custom-notice-box { padding: 9px 12px 9px 29px; margin: 8px 0 10px; font-size: 12.5px; line-height: 1.5; border-radius: 10px; }
+        .custom-notice-box::before { font-size: 13px; top: -8px; left: 10px; padding: 0 3px; }
 
         .status-text { padding: 9px 12px; font-size: 13px; margin: 8px 0 10px; }
 
@@ -315,21 +312,21 @@
         .compact-card {
             background: rgba(255, 255, 255, 0.55);
             border-radius: var(--radius-sm);
-            padding: 14px 12px;
-            margin: 12px 0;
+            padding: 11px 11px;
+            margin: 10px 0;
             border: 1px solid rgba(255, 255, 255, 0.9);
             box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);
         }
         .compact-row {
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
         .compact-col {
             flex: 1;
             min-width: 0;
             background: rgba(242, 242, 247, 0.75);
             border-radius: var(--radius-xs);
-            padding: 10px 8px;
+            padding: 9px 8px;
             text-align: center;
         }
         .compact-col .label {
@@ -358,14 +355,14 @@
         .compact-copy-row {
             display: flex;
             gap: 8px;
-            margin-top: 10px;
+            margin-top: 8px;
         }
         .compact-copy-row .btn-copy {
             flex: 1;
             margin-top: 0;
             justify-content: center;
-            padding: 8px 10px;
-            font-size: 13px;
+            padding: 7px 10px;
+            font-size: 12.5px;
         }
 
         /* ===== 置顶教程大按钮（迅游版） ===== */
@@ -572,30 +569,30 @@
             background: rgba(255, 255, 255, 0.6);
             border: 1px solid rgba(255, 255, 255, 0.9);
             border-radius: var(--radius-sm);
-            padding: 16px 14px;
-            margin: 14px 0;
+            padding: 11px 11px;
+            margin: 10px 0;
             text-align: left;
         }
         .codes-header {
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 700;
             color: var(--text-primary);
             text-align: center;
-            margin-bottom: 12px;
+            margin-bottom: 8px;
         }
         .code-item {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             background: linear-gradient(135deg, rgba(0, 122, 255, 0.06), rgba(0, 122, 255, 0.02));
             border: 1px solid rgba(0, 122, 255, 0.15);
             border-radius: var(--radius-xs);
-            padding: 10px 12px;
-            margin-bottom: 8px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
         }
         .code-item:last-of-type { margin-bottom: 0; }
         .code-item-label {
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 600;
             color: var(--text-tertiary);
             flex-shrink: 0;
@@ -604,7 +601,7 @@
             flex: 1;
             min-width: 0;
             font-family: 'SF Mono', 'Consolas', monospace;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 700;
             color: var(--primary);
             letter-spacing: 0.5px;
@@ -617,8 +614,8 @@
             color: #fff;
             border: none;
             border-radius: 999px;
-            padding: 7px 14px;
-            font-size: 13px;
+            padding: 6px 12px;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             font-family: var(--font);
@@ -632,16 +629,16 @@
             background: rgba(0, 122, 255, 0.04);
             border: 1.5px dashed rgba(0, 122, 255, 0.35);
             border-radius: var(--radius-xs);
-            padding: 12px 12px 6px;
-            margin-bottom: 14px;
+            padding: 10px 10px 5px;
+            margin-bottom: 11px;
             text-align: left;
         }
         .codes-wrap-title {
-            font-size: 14px;
+            font-size: 12.5px;
             font-weight: 700;
             color: var(--text-primary);
             text-align: center;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
         /* ===== 收到验证码弹窗 ===== */
@@ -661,47 +658,47 @@
         .code-modal {
             width: 100%;
             max-width: 400px;
-            max-height: 90vh;
+            max-height: 92vh;
             overflow-y: auto;
             background: #fff;
             border-radius: var(--radius);
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-            padding: 26px 18px 22px;
+            padding: 18px 15px 16px;
             text-align: center;
             animation: modalIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .code-modal::-webkit-scrollbar { width: 4px; }
         .code-modal::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
 
-        .code-modal-icon { font-size: 42px; line-height: 1; margin-bottom: 6px; }
-        .code-modal-title { font-size: 21px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
-        .code-modal-sub { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; margin-bottom: 18px; }
+        .code-modal-icon { font-size: 32px; line-height: 1; margin-bottom: 4px; }
+        .code-modal-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+        .code-modal-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; margin-bottom: 12px; }
 
-        .cm-grid { display: flex; gap: 10px; margin-bottom: 16px; }
+        .cm-grid { display: flex; gap: 8px; margin-bottom: 12px; }
         .cm-box {
             flex: 1;
             min-width: 0;
             background: rgba(242, 242, 247, 0.9);
             border-radius: var(--radius-xs);
-            padding: 12px 8px;
+            padding: 9px 8px;
             border: 1px solid rgba(0, 0, 0, 0.04);
         }
-        .cm-label { font-size: 12px; color: var(--text-tertiary); font-weight: 500; margin-bottom: 6px; }
+        .cm-label { font-size: 11.5px; color: var(--text-tertiary); font-weight: 500; margin-bottom: 4px; }
         .cm-value {
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 700;
             color: var(--text-primary);
             letter-spacing: 0.5px;
             user-select: all;
             word-break: break-all;
-            margin-bottom: 9px;
+            margin-bottom: 7px;
             line-height: 1.3;
         }
         .cm-value.cm-code-val {
             color: var(--primary);
             font-family: 'SF Mono', 'Consolas', monospace;
-            font-size: 22px;
-            letter-spacing: 2px;
+            font-size: 20px;
+            letter-spacing: 1.5px;
         }
         .cm-copy-btn {
             width: 100%;
@@ -709,9 +706,9 @@
             border-radius: 999px;
             background: var(--primary);
             color: #fff;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
-            padding: 8px 6px;
+            padding: 7px 6px;
             cursor: pointer;
             font-family: var(--font);
             transition: all var(--transition);
@@ -725,24 +722,31 @@
             background: rgba(255, 59, 48, 0.08);
             border: 1.5px solid rgba(255, 59, 48, 0.3);
             border-radius: var(--radius-xs);
-            padding: 13px 14px;
-            font-size: 13.5px;
-            font-weight: 700;
+            padding: 9px 11px;
+            font-size: 12px;
+            font-weight: 600;
             color: var(--danger);
-            line-height: 1.65;
+            line-height: 1.55;
             text-align: center;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
         }
-        .code-warning .cw-icon { display: block; font-size: 18px; margin-bottom: 4px; }
+        .code-warning .cw-icon { display: block; font-size: 15px; margin-bottom: 2px; }
+
+        /* 弹窗内主按钮：略矮一点，避免一屏放不下 */
+        .code-modal .btn { min-height: 46px; padding: 12px 18px; font-size: 15px; }
 
         @media (max-width: 480px) {
-            .compact-phone { font-size: 15px; }
-            .compact-code { font-size: 18px; letter-spacing: 1.5px; }
-            .code-modal { padding: 22px 14px 18px; max-height: 95vh; border-radius: 20px; }
-            .code-modal-title { font-size: 19px; }
-            .cm-value { font-size: 15px; }
-            .cm-value.cm-code-val { font-size: 20px; letter-spacing: 1.5px; }
-            .code-warning { font-size: 12.5px; padding: 11px 10px; }
+            .compact-phone { font-size: 14.5px; }
+            .compact-code { font-size: 17px; letter-spacing: 1.2px; }
+            .code-overlay { padding: 12px 10px; }
+            .code-modal { padding: 15px 13px 14px; max-height: 94vh; border-radius: 18px; }
+            .code-modal-icon { font-size: 28px; }
+            .code-modal-title { font-size: 17px; }
+            .code-modal-sub { font-size: 11.5px; margin-bottom: 10px; }
+            .cm-value { font-size: 14.5px; }
+            .cm-value.cm-code-val { font-size: 18px; letter-spacing: 1.2px; }
+            .code-warning { font-size: 11.5px; padding: 8px 10px; }
+            .code-modal .btn { min-height: 44px; font-size: 14.5px; }
             .tutorial-modal { padding: 24px 16px 28px; max-height: 95vh; border-radius: 20px; }
             .tutorial-title { font-size: 20px; }
             .tutorial-step { padding: 14px; }
@@ -778,7 +782,6 @@
 
             <div id="customNoticeBox" class="custom-notice-box hidden">
                 <div class="notice-text" id="noticeText"></div>
-                <button class="notice-toggle hidden" id="noticeToggle" onclick="toggleNotice()">展开全文</button>
             </div>
 
             <div id="lockedBox" class="hidden">
@@ -854,10 +857,10 @@
 
             <!-- ===== 已完成状态：手机号 + 验证码 + 口令 ===== -->
             <div id="doneBox" class="hidden">
-                <!-- 教程入口（迅游版） -->
-                <div class="tutorial-banner" onclick="showTutorial()" title="点击查看登录教程">
+                <!-- 教程入口（迅游版，取号后使用紧凑版） -->
+                <div class="tutorial-banner compact" onclick="showTutorial()" title="点击查看登录教程">
                     <span class="tb-icon">📖</span>
-                    <span>首次使用必看登录教程</span>
+                    <span>登录教程</span>
                     <span class="tb-arrow">›</span>
                 </div>
 
@@ -1315,33 +1318,10 @@
                     const noticeText = document.getElementById('noticeText');
                     noticeText.textContent = text;
                     customNoticeBox.classList.remove('hidden');
-                    applyNoticeClamp();
                 } catch (e) {
                     console.warn('公告加载失败', e);
                 }
             }
-
-            // 公告超过 3 行时折叠，显示「展开全文」
-            function applyNoticeClamp() {
-                const noticeText = document.getElementById('noticeText');
-                const toggle = document.getElementById('noticeToggle');
-                if (!noticeText || !toggle) return;
-                noticeText.classList.remove('is-clamped');
-                const fullHeight = noticeText.scrollHeight;
-                noticeText.classList.add('is-clamped');
-                const clampedHeight = noticeText.clientHeight;
-                const needToggle = fullHeight - clampedHeight > 4;
-                toggle.classList.toggle('hidden', !needToggle);
-                if (!needToggle) noticeText.classList.remove('is-clamped');
-            }
-
-            window.toggleNotice = function() {
-                const noticeText = document.getElementById('noticeText');
-                const toggle = document.getElementById('noticeToggle');
-                if (!noticeText || !toggle) return;
-                const expanded = noticeText.classList.toggle('is-clamped');
-                toggle.textContent = expanded ? '展开全文' : '收起';
-            };
 
             window.copyPhone = function() {
                 const phone = currentPhone || phoneDisplay.textContent.trim();
