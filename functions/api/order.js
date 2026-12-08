@@ -1,5 +1,13 @@
 // ============ 全局常量 ============
-const PHONE_TTL_MS = 180 * 1000;  // 手机号有效期：180 秒
+const DEFAULT_TTL_SEC = 180;  // 默认手机号有效期（秒）
+const MIN_TTL_SEC = 30;
+const MAX_TTL_SEC = 3600;
+
+// 从订单 filters 解析 TTL，非法值回退到默认
+function resolveTtlSec(filters) {
+  const n = parseInt(filters && filters.ttl, 10);
+  return Number.isFinite(n) && n >= MIN_TTL_SEC && n <= MAX_TTL_SEC ? n : DEFAULT_TTL_SEC;
+}
 
 // ============ 订单号格式校验 ============
 // 兼容新旧两种长度：
@@ -76,7 +84,8 @@ export async function onRequest(context) {
       'getBalance', 'lockOrder', 'blockPhone',
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'createOrder', 'listActiveOrders', 'listAllOrders', 'releaseAllOrders',
-      'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex'
+      'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex',
+      'getNotice'
     ];
     if (!oid && !poolActions.includes(action)) {
       return jsonResponse({ error: '缺少订单ID' }, 400);
@@ -268,8 +277,15 @@ export async function onRequest(context) {
           ascription: cfg.ascription || '',
           paragraph: cfg.paragraph || '',
           exclude: cfg.exclude || '',
-          uid: cfg.uid || ''
+          uid: cfg.uid || '',
+          customNotice: cfg.customNotice || ''
         });
+      }
+
+      // 用户端公告接口：只返回公告，不暴露任何账号/配置
+      case 'getNotice': {
+        const cfg = await getConfig('__api_config__') || {};
+        return jsonResponse({ success: true, customNotice: cfg.customNotice || '' });
       }
 
       case 'saveApiConfig': {
@@ -280,6 +296,7 @@ export async function onRequest(context) {
         const newParagraph = url.searchParams.get('paragraph') || '';
         const newExclude = url.searchParams.get('exclude') || '';
         const newUid = url.searchParams.get('uid') || '';
+        const newCustomNotice = url.searchParams.get('customNotice');
 
         const existing = await getConfig('__api_config__') || {};
 
@@ -304,7 +321,8 @@ export async function onRequest(context) {
           ascription: newAscription,
           paragraph: newParagraph,
           exclude: newExclude,
-          uid: newUid
+          uid: newUid,
+          customNotice: newCustomNotice !== null ? newCustomNotice : (existing.customNotice || '')
         };
 
         await putConfig('__api_config__', newConfig);
@@ -437,6 +455,10 @@ export async function onRequest(context) {
         const isp        = url.searchParams.get('isp')        || '';
         const province   = url.searchParams.get('Province')   || '';
         const uid        = url.searchParams.get('uid')        || '';
+        const ttlRaw     = url.searchParams.get('ttl');
+        const ttl        = Number.isFinite(parseInt(ttlRaw, 10))
+          ? Math.min(MAX_TTL_SEC, Math.max(MIN_TTL_SEC, parseInt(ttlRaw, 10)))
+          : DEFAULT_TTL_SEC;
 
         const createdAt = Date.now();
         const newOrder = {
@@ -446,7 +468,7 @@ export async function onRequest(context) {
           phone: null, expire: null, code: null,
           fromPool: false,
           createdAt,
-          filters: { ascription, paragraph, exclude, isp, province, uid }
+          filters: { ascription, paragraph, exclude, isp, province, uid, ttl }
         };
 
         await saveOrder(oid, newOrder);
@@ -621,9 +643,9 @@ export async function onRequest(context) {
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', phone: null, expire: null, code: null });
+          return jsonResponse({ status: 'expired', phone: null, expire: null, code: null, ttl: resolveTtlSec(order.filters) });
         }
-        return jsonResponse(order);
+        return jsonResponse({ ...order, ttl: resolveTtlSec(order.filters) });
       }
 
       case 'getPhone': {
@@ -655,6 +677,7 @@ export async function onRequest(context) {
 
         const tokenStr = await getValidToken();
         const orderSid = order.sid || HAOZHU.sid;
+        const ttlMs = resolveTtlSec(order.filters) * 1000;
 
         if (order.assignedPhone) {
           const reqUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${encodeURIComponent(order.assignedPhone)}`;
@@ -663,20 +686,20 @@ export async function onRequest(context) {
           if (phoneData.code == 0) {
             const realPhone = phoneData.phone || phoneData.Phone || phoneData.mobile || order.assignedPhone;
             order.phone = realPhone;
-            order.expire = Date.now() + PHONE_TTL_MS;
+            order.expire = Date.now() + ttlMs;
             order.status = 'active';
             order.code = null;
             order.fromPool = false;
             order.phoneAssignedAt = Date.now();
             await saveOrder(oid, order);
             await updateActiveIndex(oid, realPhone, order.expire);
-            return jsonResponse({ phone: realPhone, expire: order.expire });
+            return jsonResponse({ phone: realPhone, expire: order.expire, ttl: resolveTtlSec(order.filters) });
           }
           return jsonResponse({ error: '获取指定手机号失败：' + (phoneData.msg || '平台无该号或已被占用') }, 400);
         }
 
         // 原子占用池中号码，避免并发下多个订单抢到同一号码
-        const expire = Date.now() + PHONE_TTL_MS;
+        const expire = Date.now() + ttlMs;
         const pickedRes = await DB.prepare(`
           UPDATE phone_pool SET status = 'in_use', oid = ?, expire = ?
           WHERE phone = (SELECT phone FROM phone_pool WHERE status = 'available' ORDER BY RANDOM() LIMIT 1)
@@ -699,7 +722,7 @@ export async function onRequest(context) {
           order.phoneAssignedAt = Date.now();
           await saveOrder(oid, order);
           await updateActiveIndex(oid, phone, expire);
-          return jsonResponse({ phone, expire });
+          return jsonResponse({ phone, expire, ttl: resolveTtlSec(order.filters) });
         }
 
         // 池中无可用号码，走平台取号
@@ -717,14 +740,14 @@ export async function onRequest(context) {
         if (phoneData.code == 0) {
           const phone = phoneData.phone || phoneData.Phone || phoneData.mobile;
           order.phone = phone;
-          order.expire = Date.now() + PHONE_TTL_MS;
+          order.expire = Date.now() + ttlMs;
           order.status = 'active';
           order.code = null;
           order.fromPool = false;
           order.phoneAssignedAt = Date.now();
           await saveOrder(oid, order);
           await updateActiveIndex(oid, phone, order.expire);
-          return jsonResponse({ phone, expire: order.expire });
+          return jsonResponse({ phone, expire: order.expire, ttl: resolveTtlSec(order.filters) });
         }
         return jsonResponse({ error: phoneData.msg || '取号失败' }, 500);
       }
@@ -751,7 +774,7 @@ export async function onRequest(context) {
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', code: null });
+          return jsonResponse({ status: 'expired', code: null, ttl: resolveTtlSec(order.filters) });
         }
 
         if (!order.phone) return jsonResponse({ error: '订单不存在' }, 404);
