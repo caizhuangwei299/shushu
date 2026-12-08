@@ -92,6 +92,40 @@
             color: var(--primary);
         }
 
+        /* 多次接码信息条 */
+        .reuse-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #5856D6;
+            background: linear-gradient(135deg, rgba(88, 86, 214, 0.12), rgba(0, 122, 255, 0.10));
+            border: 1px solid rgba(88, 86, 214, 0.22);
+            letter-spacing: 0.2px;
+        }
+        .reuse-chip.is-used-up {
+            color: var(--text-tertiary);
+            background: rgba(142, 142, 147, 0.12);
+            border-color: rgba(142, 142, 147, 0.22);
+        }
+
+        /* 已完成：继续接码 */
+        #continueBox { margin-top: 12px; }
+        #continueBox .btn-primary {
+            font-size: 15px;
+            padding: 14px 12px;
+        }
+        #continueHint {
+            margin-top: 9px;
+            font-size: 12.5px;
+            color: var(--text-tertiary);
+            line-height: 1.5;
+        }
+
         .btn {
             display: inline-flex;
             align-items: center;
@@ -239,7 +273,66 @@
         .done-banner .title { font-size: 20px; font-weight: 700; color: var(--success); }
         .locked-banner .desc, .done-banner .desc { color: var(--text-secondary); font-size: 14px; margin-top: 6px; }
 
-        /* ===== 置顶教程大按钮 ===== */
+        .text-tertiary { color: var(--text-tertiary); font-size: 14px; }
+
+        /* ===== 已完成：紧凑手机号 + 验证码 ===== */
+        .compact-card {
+            background: rgba(255, 255, 255, 0.55);
+            border-radius: var(--radius-sm);
+            padding: 14px 12px;
+            margin: 12px 0;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);
+        }
+        .compact-row {
+            display: flex;
+            gap: 10px;
+        }
+        .compact-col {
+            flex: 1;
+            min-width: 0;
+            background: rgba(242, 242, 247, 0.75);
+            border-radius: var(--radius-xs);
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .compact-col .label {
+            color: var(--text-tertiary);
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        .compact-phone {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: var(--text-primary);
+            user-select: all;
+            word-break: break-all;
+        }
+        .compact-code {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--primary);
+            user-select: all;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            word-break: break-all;
+        }
+        .compact-copy-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .compact-copy-row .btn-copy {
+            flex: 1;
+            margin-top: 0;
+            justify-content: center;
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        /* ===== 置顶教程大按钮（迅游版） ===== */
         .tutorial-banner {
             display: flex;
             align-items: center;
@@ -271,9 +364,7 @@
             50%      { box-shadow: 0 0 0 9px rgba(0, 122, 255, 0); }
         }
 
-        .text-tertiary { color: var(--text-tertiary); font-size: 14px; }
-
-        /* ===== 教程弹窗样式 ===== */
+        /* ===== 教程弹窗 ===== */
         .tutorial-overlay {
             position: fixed;
             inset: 0;
@@ -298,10 +389,6 @@
             padding: 28px 20px 32px;
             position: relative;
             animation: modalIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        @keyframes modalIn {
-            from { opacity: 0; transform: scale(0.92) translateY(20px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
         }
         .tutorial-modal::-webkit-scrollbar { width: 4px; }
         .tutorial-modal::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
@@ -399,7 +486,6 @@
             font-weight: 600;
         }
 
-        /* ===== 教程内口令展示区 ===== */
         .tutorial-codes-box {
             margin-top: 14px;
             padding: 14px 16px;
@@ -443,68 +529,9 @@
             text-align: center;
         }
 
-        .tutorial-footer-btn {
-            margin-top: 24px;
-        }
+        .tutorial-footer-btn { margin-top: 24px; }
 
-        /* ===== 已完成：紧凑手机号 + 验证码 ===== */
-        .compact-card {
-            background: rgba(255, 255, 255, 0.55);
-            border-radius: var(--radius-sm);
-            padding: 14px 12px;
-            margin: 12px 0;
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            box-shadow: inset 0 1px 2px rgba(0,0,0,0.01);
-        }
-        .compact-row {
-            display: flex;
-            gap: 10px;
-        }
-        .compact-col {
-            flex: 1;
-            min-width: 0;
-            background: rgba(242, 242, 247, 0.75);
-            border-radius: var(--radius-xs);
-            padding: 10px 8px;
-            text-align: center;
-        }
-        .compact-col .label {
-            color: var(--text-tertiary);
-            font-size: 12px;
-            font-weight: 500;
-            margin-bottom: 4px;
-        }
-        .compact-phone {
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            color: var(--text-primary);
-            user-select: all;
-            word-break: break-all;
-        }
-        .compact-code {
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--primary);
-            user-select: all;
-            font-family: 'SF Mono', 'Consolas', monospace;
-            word-break: break-all;
-        }
-        .compact-copy-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .compact-copy-row .btn-copy {
-            flex: 1;
-            margin-top: 0;
-            justify-content: center;
-            padding: 8px 10px;
-            font-size: 13px;
-        }
-
-        /* ===== 已完成：口令兑换区 ===== */
+        /* ===== 口令兑换区（已完成页 / 弹窗） ===== */
         .codes-card {
             background: rgba(255, 255, 255, 0.6);
             border: 1px solid rgba(255, 255, 255, 0.9);
@@ -564,6 +591,22 @@
         .code-copy-btn:hover { background: var(--primary-hover); }
         .code-copy-btn:active { transform: scale(0.95); }
         .code-copy-btn.copied { background: var(--success); }
+
+        .codes-wrap {
+            background: rgba(0, 122, 255, 0.04);
+            border: 1.5px dashed rgba(0, 122, 255, 0.35);
+            border-radius: var(--radius-xs);
+            padding: 12px 12px 6px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+        .codes-wrap-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-align: center;
+            margin-bottom: 10px;
+        }
 
         /* ===== 收到验证码弹窗 ===== */
         .code-overlay {
@@ -641,22 +684,6 @@
         .cm-copy-btn:active { transform: scale(0.96); }
         .cm-copy-btn.copied { background: var(--success); }
 
-        .codes-wrap {
-            background: rgba(0, 122, 255, 0.04);
-            border: 1.5px dashed rgba(0, 122, 255, 0.35);
-            border-radius: var(--radius-xs);
-            padding: 12px 12px 6px;
-            margin-bottom: 14px;
-            text-align: left;
-        }
-        .codes-wrap-title {
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--text-primary);
-            text-align: center;
-            margin-bottom: 10px;
-        }
-
         /* 弹窗内的红字警告 */
         .code-warning {
             background: rgba(255, 59, 48, 0.08);
@@ -673,13 +700,6 @@
         .code-warning .cw-icon { display: block; font-size: 18px; margin-bottom: 4px; }
 
         @media (max-width: 480px) {
-            .tutorial-modal { padding: 24px 16px 28px; max-height: 95vh; border-radius: 20px; }
-            .tutorial-title { font-size: 20px; }
-            .tutorial-step { padding: 14px; }
-            .tutorial-step-title { font-size: 15px; }
-            .tutorial-step-desc { font-size: 13px; }
-            .tutorial-banner { font-size: 19px; padding: 18px 12px; }
-            .tutorial-banner .tb-icon { font-size: 23px; }
             .compact-phone { font-size: 15px; }
             .compact-code { font-size: 18px; letter-spacing: 1.5px; }
             .code-modal { padding: 22px 14px 18px; max-height: 95vh; border-radius: 20px; }
@@ -687,6 +707,13 @@
             .cm-value { font-size: 15px; }
             .cm-value.cm-code-val { font-size: 20px; letter-spacing: 1.5px; }
             .code-warning { font-size: 12.5px; padding: 11px 10px; }
+            .tutorial-modal { padding: 24px 16px 28px; max-height: 95vh; border-radius: 20px; }
+            .tutorial-title { font-size: 20px; }
+            .tutorial-step { padding: 14px; }
+            .tutorial-step-title { font-size: 15px; }
+            .tutorial-step-desc { font-size: 13px; }
+            .tutorial-banner { font-size: 19px; padding: 18px 12px; }
+            .tutorial-banner .tb-icon, .tutorial-banner .tb-arrow { font-size: 23px; }
         }
     </style>
 </head>
@@ -709,6 +736,8 @@
                 <div class="logo"><span class="emoji">📱</span> 获取验证码</div>
                 <!-- 订单号显示区（点击自动复制已在 JS 中绑定） -->
                 <div class="order-id" id="orderIdDisplay" title="点击复制订单号"></div>
+                <!-- 多次接码信息（单次接码时自动隐藏） -->
+                <div class="reuse-chip hidden" id="reuseChip"></div>
             </div>
 
             <div id="customNoticeBox" class="custom-notice-box hidden"></div>
@@ -725,6 +754,7 @@
             <div id="statusBox"></div>
 
             <div id="initBox">
+                <!-- 教程入口（迅游版） -->
                 <div class="tutorial-banner" onclick="showTutorial()" title="点击查看登录教程">
                     <span class="tb-icon">📖</span>
                     <span>首次使用请查看登录教程</span>
@@ -738,6 +768,7 @@
             </div>
 
             <div id="phoneBox" class="hidden">
+                <!-- 教程入口（迅游版） -->
                 <div class="tutorial-banner" onclick="showTutorial()" title="点击查看登录教程">
                     <span class="tb-icon">📖</span>
                     <span>首次使用必看登录教程</span>
@@ -754,25 +785,12 @@
                     <div class="cd-label">⏳ 号码有效期倒计时</div>
                     <div class="cd-num" id="countdownDisplay">180s</div>
                     <div class="cd-track"><div class="cd-fill" id="countdownFill"></div></div>
-                    <div class="cd-label" style="font-size:12px;opacity:0.85;">倒计时结束号码将自动释放</div>
+                    <div class="cd-label" style="font-size:12px;opacity:0.85;" id="countdownHint">倒计时结束号码将自动释放</div>
+                    <div class="cd-label" style="font-size:12px;opacity:0.85;margin-top:2px;">耐心等待验证码，超时可重新取号</div>
                 </div>
 
-                <!-- 精准修改：仅调整此块红字的字体大小与文案 -->
-                <div style="margin-top: 18px; padding: 16px 12px; background: rgba(255, 59, 48, 0.08); border: 1.5px solid rgba(255, 59, 48, 0.25); border-radius: var(--radius-sm); text-align: center;">
-                    <span style="color: var(--danger); font-weight: 700; font-size: 14px; line-height: 1.6; display: inline-block;">
-                        耐心等验证码，超时可释放更换号码<br>
-                        二次获取验证码导致验证失败不售后
-                    </span>
-                </div>
-
-                <!-- 此处已隐藏红框内的内容 -->
+                <!-- 轮询状态（默认隐藏） -->
                 <div style="display: none;">
-                    <div style="margin-top: 12px; padding: 16px 12px; background: rgba(255, 255, 255, 0.5); border-radius: var(--radius-sm); border: 1px solid var(--separator); text-align: center;">
-                        <span style="color: var(--text-primary); font-weight: 600; font-size: 15px; letter-spacing: 0.3px;">
-                            复制手机号到加速器获取验证码登录
-                        </span>
-                    </div>
-
                     <div class="polling-indicator" id="pollingIndicator">
                         <span class="polling-dot"></span>
                         <span>正在轮询验证码...</span>
@@ -787,13 +805,14 @@
             </div>
 
             <div id="timeoutBox" class="hidden">
-                <div class="status-text status-warning">⏰ 手机号已过期（<span id="timeoutTtlText">180</span>秒未收到验证码）</div>
-                <p class="text-tertiary" style="margin-top: 8px;">号码已自动释放，请重新获取新号码</p>
+                <div class="status-text status-warning" id="timeoutTitle">⏰ 手机号已过期（<span id="timeoutTtlText">180</span>秒未收到验证码）</div>
+                <p class="text-tertiary" style="margin-top: 8px;" id="timeoutDesc">号码已自动释放，请重新获取新号码</p>
                 <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top: 16px;">重新获取手机号</button>
             </div>
 
-            <!-- ===== 已完成状态：上半部分紧凑手机号+验证码，下半部分口令兑换 ===== -->
+            <!-- ===== 已完成状态：手机号 + 验证码 + 口令 ===== -->
             <div id="doneBox" class="hidden">
+                <!-- 教程入口（迅游版） -->
                 <div class="tutorial-banner" onclick="showTutorial()" title="点击查看登录教程">
                     <span class="tb-icon">📖</span>
                     <span>首次使用必看登录教程</span>
@@ -818,9 +837,15 @@
                     </div>
                 </div>
 
-                <!-- 口令兑换区 -->
+                <!-- 多次接码：还有剩余次数时显示“继续接码” -->
+                <div id="continueBox" class="hidden">
+                    <button class="btn btn-primary" onclick="continueRecv()" id="continueBtn">🔁 继续接码（同一号码）</button>
+                    <p id="continueHint"></p>
+                </div>
+
+                <!-- 口令兑换区（迅游版） -->
                 <div class="codes-card">
-                    <div class="codes-header"> 登录后兑换以下口令（按顺序全部兑换）</div>
+                    <div class="codes-header">登录后兑换以下口令（按顺序全部兑换）</div>
                     <div class="code-item">
                         <span class="code-item-label">口令1</span>
                         <span class="code-item-value">xunyou456</span>
@@ -842,7 +867,7 @@
         </div>
     </div>
 
-    <!-- ===== 教程弹窗 ===== -->
+    <!-- ===== 教程弹窗（迅游版） ===== -->
     <div class="tutorial-overlay hidden" id="tutorialOverlay">
         <div class="tutorial-modal">
             <button class="tutorial-close" onclick="closeTutorial()">✕</button>
@@ -896,8 +921,8 @@
                 <div class="tutorial-step-desc">
                     全部一次激活，不要只激活一个，囤货过期不售后，<strong>有任何问题，拍视频留言，不要扯皮，后台都可以看记录</strong>
                 </div>
-                
-                <!-- 新增：口令展示区（按两行分开） -->
+
+                <!-- 教程内口令展示 -->
                 <div class="tutorial-codes-box">
                     <div class="tutorial-code-item">
                         <span>口令1：</span>
@@ -941,7 +966,7 @@
                 </div>
             </div>
 
-            <!-- 口令 -->
+            <!-- 口令（迅游版） -->
             <div class="codes-wrap">
                 <div class="codes-wrap-title">🔑 登录后兑换以下口令（按顺序全部兑换）</div>
                 <div class="code-item">
@@ -956,7 +981,7 @@
                 </div>
             </div>
 
-            <!-- 警告提示 (弹窗红字保留) -->
+            <!-- 警告提示 -->
             <div class="code-warning">
                 <span class="cw-icon"></span>
                 按顺序兑换以上口令并且全部激活，<br>囤货以及不按顺序兑换不售后！
@@ -990,6 +1015,11 @@
             let pollAttempts = 0;
             let hasShownCodeModal = false;
 
+            // 多次接码相关
+            let currentMaxRecv = 1;
+            let currentRecvCount = 0;
+            let currentReusePhone = '';
+
             const noOrderView = document.getElementById('noOrderView');
             const orderView = document.getElementById('orderView');
             const lockedBox = document.getElementById('lockedBox');
@@ -1015,8 +1045,13 @@
             const releaseBtn = document.getElementById('releaseBtn');
             const pollingIndicator = document.getElementById('pollingIndicator');
             const pollCount = document.getElementById('pollCount');
+            const reuseChip = document.getElementById('reuseChip');
+            const continueBox = document.getElementById('continueBox');
+            const continueBtn = document.getElementById('continueBtn');
+            const continueHint = document.getElementById('continueHint');
+            const timeoutDesc = document.getElementById('timeoutDesc');
 
-            // ===== 教程弹窗 =====
+            // ===== 教程弹窗（迅游版） =====
             const tutorialOverlay = document.getElementById('tutorialOverlay');
 
             window.showTutorial = function() {
@@ -1175,6 +1210,59 @@
                 if (timeoutTtlText) timeoutTtlText.textContent = sec;
             }
 
+            // ===== 多次接码：状态同步与展示 =====
+            function applyReuseInfo(data) {
+                if (!data) return;
+                if (data.maxRecv !== undefined && data.maxRecv !== null) {
+                    const max = parseInt(data.maxRecv, 10);
+                    if (Number.isFinite(max) && max >= 1) currentMaxRecv = max;
+                }
+                if (data.recvCount !== undefined && data.recvCount !== null) {
+                    const cnt = parseInt(data.recvCount, 10);
+                    if (Number.isFinite(cnt) && cnt >= 0) currentRecvCount = cnt;
+                }
+                if (typeof data.reusePhone === 'string' && data.reusePhone) {
+                    currentReusePhone = data.reusePhone;
+                }
+                renderReuseChip();
+
+                const cdHint = document.getElementById('countdownHint');
+                if (cdHint) {
+                    cdHint.textContent = (currentMaxRecv >= 2 && currentRecvCount > 0)
+                        ? '倒计时结束后号码保留，可继续用同号接码'
+                        : '倒计时结束号码将自动释放';
+                }
+            }
+
+            function renderReuseChip() {
+                if (!reuseChip) return;
+                if (currentMaxRecv < 2) {
+                    reuseChip.classList.add('hidden');
+                    return;
+                }
+                const remaining = Math.max(0, currentMaxRecv - currentRecvCount);
+                reuseChip.classList.remove('hidden');
+                reuseChip.classList.toggle('is-used-up', remaining <= 0);
+                reuseChip.textContent = remaining > 0
+                    ? `🔁 可接码 ${currentMaxRecv} 次 · 已接 ${currentRecvCount} 次 · 剩余 ${remaining} 次`
+                    : `🔁 可接码 ${currentMaxRecv} 次 · 已全部用完`;
+            }
+
+            function renderContinue(phone) {
+                if (!continueBox) return;
+                const remaining = Math.max(0, currentMaxRecv - currentRecvCount);
+                if (currentMaxRecv >= 2 && remaining > 0) {
+                    const num = phone || currentReusePhone || currentPhone || '';
+                    continueBox.classList.remove('hidden');
+                    continueBtn.textContent = num
+                        ? `🔁 继续接码（沿用 ${num}，剩余 ${remaining} 次）`
+                        : `🔁 继续接码（沿用同一号码，剩余 ${remaining} 次）`;
+                    continueHint.textContent = '继续接码将沿用上方手机号，无需重新分配号码。';
+                } else {
+                    continueBox.classList.add('hidden');
+                }
+            }
+
             // 加载管理端配置的公告（只请求公告接口，不含敏感信息）
             async function loadNotice() {
                 try {
@@ -1237,8 +1325,9 @@
                 }
             }
 
-            function handleGotCode(phone, code) {
+            function handleGotCode(phone, code, info) {
                 isOrderDone = true;
+                applyReuseInfo(info);
                 disableAllButtons();
                 stopAllTimers();
                 if (phone) {
@@ -1249,6 +1338,7 @@
                 codeDisplay.textContent = code;
                 showUI('done');
                 setStatus('验证码已收到', 'success');
+                renderContinue(phone || currentReusePhone || currentPhone);
 
                 // ★ 弹出“已收到验证码”卡片
                 showCodeModal(phone || currentPhone, code);
@@ -1259,6 +1349,17 @@
                 stopAllTimers();
                 enableGetButtons();
                 showUI('timeout');
+
+                const remaining = Math.max(0, currentMaxRecv - currentRecvCount);
+                if (currentMaxRecv >= 2 && currentRecvCount > 0 && remaining > 0) {
+                    if (timeoutDesc) {
+                        timeoutDesc.textContent = `原号码已保留，可继续使用同一号码接码（已接 ${currentRecvCount}/${currentMaxRecv} 次，剩余 ${remaining} 次）。`;
+                    }
+                    if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = '🔁 继续使用原号码';
+                } else {
+                    if (timeoutDesc) timeoutDesc.textContent = '号码已自动释放，请重新获取新号码';
+                    if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = '重新获取手机号';
+                }
                 setStatus('手机号已过期，可重新获取', 'warning');
             }
 
@@ -1276,6 +1377,7 @@
                     try {
                         const statusData = await apiCall('status');
                         if (statusData.ttl) updateTtlText(statusData.ttl);
+                        applyReuseInfo(statusData);
 
                         if (statusData.status === 'expired') {
                             handleExpired();
@@ -1290,20 +1392,21 @@
                         }
 
                         if (statusData.status === 'done' && statusData.code) {
-                            handleGotCode(statusData.phone, statusData.code);
+                            handleGotCode(statusData.phone, statusData.code, statusData);
                             return;
                         }
 
                         if (statusData.status === 'active') {
                             const sms = await apiCall('getSMS');
                             if (sms.ttl) updateTtlText(sms.ttl);
+                            applyReuseInfo(sms);
 
                             if (sms.status === 'expired') {
                                 handleExpired();
                                 return;
                             }
                             if (sms.status === 'done' && sms.code) {
-                                handleGotCode(statusData.phone, sms.code);
+                                handleGotCode(statusData.phone, sms.code, sms);
                                 return;
                             }
                         }
@@ -1341,18 +1444,33 @@
                 try {
                     const data = await apiCall('getPhone');
                     if (data.ttl) updateTtlText(data.ttl);
+                    applyReuseInfo(data);
 
                     if (data.status === 'done') {
-                        handleGotCode(data.phone, data.code);
+                        handleGotCode(data.phone, data.code, data);
                         return;
                     }
 
                     currentPhone = data.phone;
                     phoneDisplay.textContent = data.phone;
                     startCountdown(data.expire);
-                    setStatus('手机号已获取，正在等待验证码...', 'info');
+                    if (data.reuseFailed) {
+                        setStatus('原号码已失效，已为你分配新号码', 'warning');
+                    } else if (data.reused) {
+                        setStatus('已沿用原号码，正在等待验证码...', 'info');
+                    } else {
+                        setStatus('手机号已获取，正在等待验证码...', 'info');
+                    }
                     startPolling();
                 } catch (e) {
+                    if (e.message && e.message.includes('次数已用完')) {
+                        isOrderDone = true;
+                        stopAllTimers();
+                        showUI('done');
+                        setStatus('本链接接码次数已用完', 'warning');
+                        renderContinue(currentPhone || currentReusePhone);
+                        return;
+                    }
                     if (e.status === 403 || e.status === 404 || e.message.includes('释放') || e.message.includes('失效')) {
                         isOrderLocked = true;
                         stopAllTimers();
@@ -1365,6 +1483,17 @@
                 } finally {
                     isGettingPhone = false;
                 }
+            };
+
+            // 多次接码：继续沿用同一号码再接一次
+            window.continueRecv = function() {
+                if (isGettingPhone || isOrderLocked) return;
+                isOrderDone = false;
+                isOrderExpired = false;
+                hasShownCodeModal = false;
+                pollAttempts = 0;
+                if (continueBox) continueBox.classList.add('hidden');
+                getPhone();
             };
 
             function startCountdown(expireTs) {
@@ -1396,7 +1525,12 @@
                     countdownTimer = null;
                     if (firedExpire) return;
                     firedExpire = true;
-                    setStatus('号码已到期，正在自动释放...', 'warning');
+                    setStatus(
+                        (currentMaxRecv >= 2 && currentRecvCount > 0)
+                            ? '号码已到期，原号码已保留'
+                            : '号码已到期，正在自动释放...',
+                        'warning'
+                    );
                     try {
                         const data = await apiCall('status');
                         if (data && data.ttl) updateTtlText(data.ttl);
@@ -1431,6 +1565,7 @@
                 try {
                     const data = await apiCall('status');
                     if (data.ttl) updateTtlText(data.ttl);
+                    applyReuseInfo(data);
 
                     if (data.status === 'invalid' || data.status === 'released') {
                         isOrderLocked = true;
@@ -1440,9 +1575,7 @@
                     }
 
                     if (data.status === 'expired') {
-                        enableGetButtons();
-                        showUI('timeout');
-                        setStatus('手机号已过期，可重新获取', 'warning');
+                        handleExpired();
                         return;
                     }
 
@@ -1455,6 +1588,7 @@
                         codeDisplay.textContent = data.code;
                         showUI('done');
                         setStatus('验证码已收到', 'success');
+                        renderContinue(data.phone || data.reusePhone);
                         return;
                     }
 
@@ -1463,6 +1597,7 @@
                         disableAllButtons();
                         currentPhone = data.phone;
                         phoneDisplay.textContent = data.phone;
+                        if (continueBox) continueBox.classList.add('hidden');
                         startCountdown(data.expire);
                         showUI('active');
                         setStatus('手机号已获取，正在等待验证码...', 'info');
