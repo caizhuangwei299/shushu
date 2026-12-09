@@ -90,7 +90,7 @@
         /* ===== 按钮 ===== */
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border: none;
-            border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all var(--transition); font-family: var(--font);
+            border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all var(--transition); font-family: var(--font);
             letter-spacing: 0.2px; white-space: nowrap; min-height: 36px; touch-action: manipulation;
         }
         .btn:active { transform: scale(0.96); }
@@ -100,9 +100,9 @@
         .btn-danger:hover { background: linear-gradient(135deg, var(--danger-hover), #a93226); }
         .btn-secondary { background: var(--input-bg); color: var(--text-secondary); border: 1px solid var(--separator); }
         .btn-secondary:hover { background: #e8e8ed; }
-        .btn-ghost { background: transparent; color: var(--primary); padding: 6px 12px; min-height: 30px; font-size: 13px; border-radius: 999px; }
+        .btn-ghost { background: transparent; color: var(--primary); padding: 6px 12px; min-height: 30px; font-size: 13px; border-radius: 8px; }
         .btn-ghost:hover { background: rgba(0,122,255,0.06); }
-        .btn-sm { padding: 4px 10px; font-size: 11px; min-height: 26px; border-radius: 999px; }
+        .btn-sm { padding: 4px 10px; font-size: 11px; min-height: 26px; border-radius: 7px; }
         .btn-block { width: 100%; justify-content: center; }
         .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -139,7 +139,7 @@
         .order-link-box::-webkit-scrollbar-thumb { background: var(--separator); border-radius: 4px; }
         .btn-copy {
             background: transparent; border: 1px dashed rgba(0, 122, 255, 0.4); color: var(--primary); padding: 4px 12px;
-            border-radius: 999px; font-size: 12px; cursor: pointer; transition: all var(--transition); font-family: var(--font);
+            border-radius: 7px; font-size: 12px; cursor: pointer; transition: all var(--transition); font-family: var(--font);
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
         }
         .btn-copy:hover { border-color: var(--primary); background: rgba(0,122,255,0.04); }
@@ -173,7 +173,7 @@
         /* ===== 历史记录相关样式 ===== */
         .search-box {
             display: flex; align-items: center; background: var(--input-bg);
-            border: 1px solid var(--separator); border-radius: 999px; padding: 8px 16px;
+            border: 1px solid var(--separator); border-radius: 10px; padding: 8px 16px;
             margin-bottom: 16px; transition: all 0.3s;
         }
         .search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,122,255,0.12); background: #fff; }
@@ -211,7 +211,7 @@
         .empty-state .icon { font-size: 40px; display: block; margin-bottom: 12px; }
 
         .pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--separator); flex-wrap: wrap; }
-        .btn-page { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--separator); background: var(--input-bg); color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: var(--font); min-height: 36px; }
+        .btn-page { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--separator); background: var(--input-bg); color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: var(--font); min-height: 36px; }
         .btn-page:hover:not(:disabled) { background: #fff; box-shadow: 0 2px 8px rgba(0,122,255,0.12); }
         .btn-page:active:not(:disabled) { transform: scale(0.96); }
         .btn-page:disabled { opacity: 0.4; cursor: not-allowed; color: var(--text-tertiary); }
@@ -376,6 +376,14 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
+        /* 字段标签后的灰色小字说明（如「手机号 · 拉黑号码」） */
+        .label-sub { font-size: 11px; color: var(--text-quaternary); font-weight: 400; }
+
+        /* 始终两列的小并排容器（号码倒计时 + 多次接码），不随 form-grid-2 降级 */
+        .grid-2-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+        .grid-2-inline .batch-row { gap: 6px; }
+        .grid-2-inline .batch-row .btn { min-width: 0; padding: 8px 8px; font-size: 12px; }
+
         /* --- 公告卡片辅助样式（沿用 ios-card 原生主题） --- */
         .notice-status { font-size: 12px; color: var(--text-tertiary); font-weight: 400; }
         .notice-status.is-on { color: #1d8b3c; font-weight: 600; }
@@ -514,21 +522,23 @@
                     <span class="ios-card-sub" id="ttlCurrentBadge">180 秒</span>
                 </div>
                 <button data-page-node-id="NI5UTBKhvXrML5nUQLQrSJ" class="btn btn-primary btn-block" onclick="createSingleOrder()">创建新订单</button>
-                <div data-page-node-id="EmlTaQFI5Cxj8YYAv7FS4D" class="form-group gap-top">
-                    <label data-page-node-id="mpmBF7gBydljk7bOjtTV5x">号码倒计时</label>
-                    <div data-page-node-id="hPLghihlXbrxokVSusBGJB" class="batch-row">
-                        <input data-page-node-id="JfpNk5xiO7p6SPCAV4FNp0" type="number" id="customOrderTtl" min="30" max="3600" value="180" placeholder="默认 180 秒">
-                        <button data-page-node-id="dLr9Re3I0l4E0MNsSFDUZb" class="btn btn-primary" onclick="saveTtlSetting()">保存</button>
+                <div class="grid-2-inline gap-top">
+                    <div data-page-node-id="EmlTaQFI5Cxj8YYAv7FS4D" class="form-group">
+                        <label data-page-node-id="mpmBF7gBydljk7bOjtTV5x">号码倒计时</label>
+                        <div data-page-node-id="hPLghihlXbrxokVSusBGJB" class="batch-row">
+                            <input data-page-node-id="JfpNk5xiO7p6SPCAV4FNp0" type="number" id="customOrderTtl" min="30" max="3600" value="180" placeholder="默认 180 秒">
+                            <button data-page-node-id="dLr9Re3I0l4E0MNsSFDUZb" class="btn btn-primary" onclick="saveTtlSetting()">保存</button>
+                        </div>
                     </div>
-                </div>
-                <div class="form-group gap-top">
-                    <div class="label-row">
-                        <label>同一号码多次接码</label>
-                        <span class="hint-inline">1 = 单次；≥2 起沿用同号</span>
-                    </div>
-                    <div class="batch-row">
-                        <input type="number" id="customMaxRecv" min="1" max="20" value="1" placeholder="1 = 单次接码">
-                        <button class="btn btn-primary" onclick="saveMaxRecvSetting()">保存</button>
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label>多次接码</label>
+                            <span class="hint-inline">≥2 沿用同号</span>
+                        </div>
+                        <div class="batch-row">
+                            <input type="number" id="customMaxRecv" min="1" max="20" value="1" placeholder="1 = 单次接码">
+                            <button class="btn btn-primary" onclick="saveMaxRecvSetting()">保存</button>
+                        </div>
                     </div>
                 </div>
                 <div data-page-node-id="NNWIDNEJkKpSK0V5bRxNaq" class="form-group gap-top">
@@ -562,15 +572,18 @@
             </div>
 
             <div data-page-node-id="KmSSGuJJlWjUH54DHFYPP5" class="ios-card">
-                <div class="ios-card-header">
-                    <span class="ios-card-title"><span class="emoji">🔒</span> 释放链接</span>
-                    <span class="ios-card-sub">使订单失效</span>
-                </div>
+                <!-- 合并卡片：释放链接在上，拉黑号码在下 -->
                 <div data-page-node-id="57hCccqm7NjfHLh19Sy6xE" class="batch-row">
-                    <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号</label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx"></div>
+                    <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号 <span class="label-sub">· 释放链接</span></label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx"></div>
                     <button data-page-node-id="UKtAtMYDmJakAxBLlycx2k" class="btn btn-danger" onclick="lockOrder()">释放</button>
                 </div>
                 <div data-page-node-id="Z5qTmXyhT21ReyYdeBmacC" id="lockResult" class="hidden alert"></div>
+
+                <div class="batch-row" style="margin-top:12px;">
+                    <div class="form-group"><label>手机号 <span class="label-sub">· 拉黑号码</span></label><input type="text" id="blockPhoneInput" inputmode="numeric" placeholder="要拉黑的 11 位手机号"></div>
+                    <button class="btn btn-danger" onclick="blockPhoneByInput()">拉黑</button>
+                </div>
+                <div id="blockResult" class="hidden alert"></div>
             </div>
         </div>
 
@@ -1249,6 +1262,39 @@
                     } catch (e) { showToast('⚠️ 请求失败：' + e.message); }
                 };
 
+                /* ---------- 拉黑号码 ---------- */
+                // 通用拉黑：传号码 + 可选触发按钮，成功后按钮变灰禁用、列表刷新
+                window.blockPhone = async function(phone, btnEl) {
+                    if (!phone) { showToast('⚠️ 没有可拉黑的号码'); return; }
+                    if (!/^1\d{10}$/.test(phone)) { showToast('⚠️ 号码格式不合法'); return; }
+                    if (!confirm(`确认将 ${phone} 拉入平台黑名单？拉黑后该号不会再被取到。`)) return;
+                    if (btnEl) { btnEl.disabled = true; btnEl.textContent = '拉黑中…'; }
+                    try {
+                        const resp = await fetch(`${API_BASE}?action=blockPhone&phone=${encodeURIComponent(phone)}`);
+                        const data = await resp.json();
+                        if (data.success) {
+                            showToast('✅ 已拉黑 ' + phone);
+                            if (btnEl) { btnEl.textContent = '已拉黑'; }
+                            else { const r = document.getElementById('blockResult'); r.textContent = '✅ 已拉黑 ' + phone; r.className = 'alert alert-success'; r.classList.remove('hidden'); setTimeout(() => r.classList.add('hidden'), 3000); }
+                            // 刷新列表（活跃订单里的该号会自动消失，因为已被移出号池/平台）
+                            window.recordLoaded = false; window.loadActiveOrders(true);
+                        } else {
+                            showToast('⚠️ ' + (data.error || '拉黑失败'));
+                            if (btnEl) { btnEl.disabled = false; btnEl.textContent = '拉黑'; }
+                        }
+                    } catch (e) {
+                        showToast('⚠️ 请求失败：' + e.message);
+                        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '拉黑'; }
+                    }
+                };
+                window.blockPhoneByInput = function() {
+                    const input = document.getElementById('blockPhoneInput');
+                    const phone = (input.value || '').trim();
+                    if (!phone) { showToast('⚠️ 请输入手机号'); return; }
+                    window.blockPhone(phone);
+                    input.value = '';
+                };
+
                 /* ---------- 剪贴板 ---------- */
                 function fallbackCopy(text, okMsg) {
                     const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '-9999px';
@@ -1288,11 +1334,17 @@
                 window.renderActiveOrders = function(orders) {
                     const container = document.getElementById('activeOrderList');
                     if (!orders || orders.length === 0) { container.innerHTML = '<div class="list-empty">暂无活跃订单</div>'; return; }
-                    container.innerHTML = orders.map(order => `
+                    container.innerHTML = orders.map(order => {
+                        const phone = order.phone || '';
+                        const blockBtn = phone
+                            ? `<button class="btn btn-secondary btn-sm" onclick="blockPhone('${phone}', this)" style="padding:4px 10px;font-size:11px;min-height:24px;">拉黑</button>`
+                            : '';
+                        return `
                         <div class="ios-list-item">
-                            <div class="left"><span class="oid">${order.oid}</span><span class="phone">${order.phone || '无手机号'}</span><span class="badge badge-inuse">活跃</span></div>
-                            <div class="right"><button class="btn btn-danger btn-sm" onclick="lockOrder('${order.oid}')" style="padding:4px 10px;font-size:11px;min-height:24px;">释放</button></div>
-                        </div>`).join('');
+                            <div class="left"><span class="oid">${order.oid}</span><span class="phone">${phone || '无手机号'}</span><span class="badge badge-inuse">活跃</span></div>
+                            <div class="right">${blockBtn}<button class="btn btn-danger btn-sm" onclick="lockOrder('${order.oid}')" style="padding:4px 10px;font-size:11px;min-height:24px;">释放</button></div>
+                        </div>`;
+                    }).join('');
                 };
 
                 window.loadActiveOrders = async function(isSilent = false) {
@@ -1344,10 +1396,14 @@
                     recordList.innerHTML = records.map(record => {
                         const statusInfo = getStatusInfo(record.status);
                         const displayPhone = record.phone !== '---' ? record.phone : (record.assignedPhone ? `指定: ${record.assignedPhone}` : '未获取');
+                        const realPhone = /^1\d{10}$/.test(record.phone || '') ? record.phone : null;
                         const reuseTag = record.multi
                             ? `<span class="reuse-tag">🔁 ${record.recvCount || 0}/${record.maxRecv || 1}</span>`
                             : '';
                         const codeHtml = record.code ? `<span class="code-text">${record.code}</span>` : '';
+                        const blockBtn = realPhone
+                            ? `<button class="btn btn-secondary btn-sm" onclick="blockPhone('${realPhone}', this)" style="padding:3px 9px;font-size:10.5px;min-height:22px;">拉黑</button>`
+                            : '';
                         
                         let timeStr = '';
                         if (record.status === 'done' && record.doneTime) {
@@ -1365,7 +1421,7 @@
                                     <span>状态：<span class="badge ${statusInfo.class}">${statusInfo.text}</span></span>
                                     <span>${codeHtml}</span>
                                 </div>
-                                ${timeStr ? `<div class="row-3">${timeStr}</div>` : ''}
+                                <div class="row-3">${timeStr ? `${timeStr}${blockBtn ? ` · ` : ''}` : ''}${blockBtn}</div>
                             </div>`;
                     }).join('');
                 }

@@ -731,16 +731,19 @@ export async function onRequest(context) {
       }
 
       case 'blockPhone': {
-        const phone = url.searchParams.get('phone');
+        const phone = (url.searchParams.get('phone') || '').trim();
         if (!phone) return jsonResponse({ error: '缺少 phone 参数' }, 400);
+        // 【改动】号码格式校验，避免把非法串发给平台
+        if (!/^1\d{10}$/.test(phone)) return jsonResponse({ error: '号码格式不合法（需 11 位、1 开头）' }, 400);
         const tokenStr = await getValidToken();
-        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlacklist&token=${tokenStr}&sid=${HAOZHU.sid}&phone=${phone}`);
+        // 豪猪官方接口名是 addBlackList（大写 L），不是 addBlacklist
+        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlackList&token=${tokenStr}&sid=${HAOZHU.sid}&phone=${phone}`);
         const blockData = await blockResp.json();
         if (blockData.code == 0) {
           await DB.prepare('DELETE FROM phone_pool WHERE phone = ?').bind(phone).run();
           return jsonResponse({ success: true });
         }
-        return jsonResponse({ error: blockData.msg || '拉黑失败' });
+        return jsonResponse({ error: blockData.msg || '拉黑失败', debug: platformDebug({ action: 'addBlackList', platformCode: blockData.code, platformMsg: blockData.msg || '', raw: blockData }) });
       }
 
       case 'lockOrder': {
