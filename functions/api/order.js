@@ -705,6 +705,7 @@ export async function onRequest(context) {
           httpStatus: resp.status,
           sid,
           sidSource,
+          uid: (url.searchParams.get('uid') || '').trim(),
           phone: gotPhone || null,
           demoPhone: !!gotPhone && isDemoPhone(gotPhone),
           released,

@@ -1093,9 +1093,15 @@
                 };
 
                 window.testFetchPhone = async function() {
-                    renderCheckBox(['⏳ 正在用云端配置真实取一次号，拿到号码会自动释放…']);
+                    renderCheckBox(['⏳ 正在用你保存的配置真实取一次号，拿到号码会自动释放…']);
                     try {
-                        const data = await fetchWithTimeout(`${API_BASE}?action=debugPhone`, 25000);
+                        const cfg = collectConfig();
+                        const params = new URLSearchParams({ action: 'debugPhone' });
+                        if (cfg.uid)        params.set('uid', cfg.uid);
+                        if (cfg.ascription) params.set('ascription', cfg.ascription);
+                        if (cfg.paragraph)  params.set('paragraph', cfg.paragraph);
+                        if (cfg.exclude)    params.set('exclude', cfg.exclude);
+                        const data = await fetchWithTimeout(`${API_BASE}?${params.toString()}`, 25000);
                         if (!data) { renderCheckBox(['⚠️ 无返回，请确认后端已部署最新 order.js']); return; }
                         const lines = [];
                         if (data.demoPhone) {
@@ -1106,6 +1112,7 @@
                             lines.push('<div style="color:var(--danger);font-weight:700;">⚠️ 取号失败</div>');
                         }
                         if (data.verdict) lines.push(`<div style="margin-top:4px;">${escHtml(data.verdict)}</div>`);
+                        lines.push(`<div style="margin-top:6px;color:var(--text-tertiary);">对接码：${escHtml(data.uid || '未指定（留空=不限制对接码）')}</div>`);
                         lines.push(`<div style="margin-top:6px;color:var(--text-tertiary);">请求：${escHtml(data.url || '')}</div>`);
                         renderCheckBox(lines, data.raw !== undefined ? data.raw : data);
                     } catch (e) {
