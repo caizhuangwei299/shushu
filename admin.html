@@ -468,7 +468,7 @@
                 </div>
                 <div data-page-node-id="5sNXZI5X6ZEe0LgMzeZqWH" id="baseConfigContent" class="config-collapse hidden-content">
                     <div data-page-node-id="D3xpRl2ajAl8qYUADiDT9x" class="form-grid-2">
-                        <div data-page-node-id="2Dy20UqH852EKaQy0ZAIVg" class="form-group"><label data-page-node-id="vHI0SuHj8Gv2nBbmf0yqR8">项目 ID (示例：24555)</label><input data-page-node-id="S2iCRzd90jZ4OGHhbTfbTp" type="text" id="configSid" placeholder="24085"></div>
+                        <div data-page-node-id="2Dy20UqH852EKaQy0ZAIVg" class="form-group"><label data-page-node-id="vHI0SuHj8Gv2nBbmf0yqR8">项目 ID</label><input data-page-node-id="S2iCRzd90jZ4OGHhbTfbTp" type="text" id="configSid" inputmode="numeric" placeholder="豪猪后台项目列表里的数字，如 24555"><div id="sidSyncHint" style="margin-top:4px;font-size:11px;line-height:1.4;color:var(--text-tertiary);">正在读取云端配置…</div></div>
                         <div data-page-node-id="ECeEP3ucg27gnc8iN0sfJ5" class="form-group"><label data-page-node-id="TdYSCJwSTXMOq8Kfb6VmUP">号码类型 (ascription)</label>
                             <select data-page-node-id="o5BLaOkGT1Lw4BQ0OmgKM6" id="configAscription">
                                 <option data-page-node-id="TDFvjwix5PGp5RM5ULFOwu" value="">不限（留空）</option>
@@ -482,6 +482,13 @@
                     </div>
                     <button data-page-node-id="QtZFxwatHaTwbdl1zibwe1" class="btn btn-primary btn-block" onclick="saveBaseConfig()">保存基础配置</button>
                     <div data-page-node-id="AgBj2sUAE6B3pDl25na64b" id="baseSaveResult" class="hidden alert alert-success">✅ 基础配置已保存</div>
+
+                    <!-- 自检：确认项目ID是否属于本账号 / 实际试取一次号 -->
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <button class="btn btn-secondary" style="flex:1; font-size:13px; padding:10px 6px;" onclick="checkProjectIds()">🔍 检查项目ID</button>
+                        <button class="btn btn-secondary" style="flex:1; font-size:13px; padding:10px 6px;" onclick="testFetchPhone()">📞 试取一次号</button>
+                    </div>
+                    <div id="projectCheckResult" class="hidden" style="margin-top:10px; font-size:12px; line-height:1.55; background:rgba(0,0,0,0.03); border-radius:10px; padding:10px 12px; word-break:break-all;"></div>
                 </div>
             </div>
 
@@ -528,6 +535,11 @@
                         <button data-page-node-id="uKVv6lPXncKDzfufXGFp5K" class="btn-copy" onclick="copyText('orderLinkText')" style="flex:1">📋 复制纯链接</button>
                         <button data-page-node-id="Ay1O7hyvHmWkFYkF5uk9eD" class="btn-copy btn-copy-notice" onclick="copyWithNotice()" style="flex:1">📋 临时复制(带提示)</button>
                     </div>
+                </div>
+                <div data-page-node-id="Hb9dUu7YbQ0YhWv7KpE1mZ" id="apiErrorBox" class="hidden" style="margin-top:10px;">
+                    <div class="alert alert-error" id="apiErrorMsg" style="margin-top:0"></div>
+                    <div style="font-size:11px;color:var(--text-tertiary);margin:8px 0 4px;">云端返回详情（排查用，可截图）</div>
+                    <pre id="apiErrorDebug" style="margin:0;padding:8px 10px;background:rgba(0,0,0,0.04);border-radius:8px;font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;user-select:all;"></pre>
                 </div>
             </div>
 
@@ -737,13 +749,39 @@
                 const CONFIG_KEY = 'hao_admin_config';
                 const TTL_KEY = 'hao_admin_ttl';
                 const MAXRECV_KEY = 'hao_admin_maxrecv';
-                const DEFAULT_CONFIG = { apiUser: '', apiPass: '', sid: '24085', ascription: '', paragraph: '', exclude: '', uid: '', customNotice: '' };
+                const DEFAULT_CONFIG = { apiUser: '', apiPass: '', sid: '', ascription: '', paragraph: '', exclude: '', uid: '', customNotice: '' };
 
                 function getStoredConfig() {
                     try {
                         const cfg = JSON.parse(localStorage.getItem(CONFIG_KEY)) || {};
                         return Object.assign({}, DEFAULT_CONFIG, cfg);
                     } catch(e) { return Object.assign({}, DEFAULT_CONFIG); }
+                }
+
+                /* ---------- 云端配置（创建订单的唯一依据） ---------- */
+                let cloudCfg = null;        // 云端配置快照
+                let cloudCfgError = null;   // 拉取失败原因
+                let cloudCfgAt = 0;         // 拉取时间
+
+                function updateSidSyncHint() {
+                    const el = document.getElementById('sidSyncHint');
+                    if (!el) return;
+                    el.style.cursor = 'pointer';
+                    el.title = '点击重新读取云端配置';
+                    el.onclick = function () { cloudCfg = null; cloudCfgError = null; updateSidSyncHint(); loadConfigFromServer(); };
+                    if (cloudCfg && String(cloudCfg.sid || '').trim()) {
+                        el.style.color = 'var(--success, #12805c)';
+                        el.textContent = `✅ 云端项目 ID：${cloudCfg.sid}（创建订单以此为准）`;
+                    } else if (cloudCfg) {
+                        el.style.color = 'var(--danger, #c0392b)';
+                        el.textContent = '⚠️ 云端尚未配置项目 ID，保存后才能创建订单';
+                    } else if (cloudCfgError) {
+                        el.style.color = 'var(--danger, #c0392b)';
+                        el.textContent = '⚠️ 云端配置读取失败：' + cloudCfgError;
+                    } else {
+                        el.style.color = 'var(--text-tertiary)';
+                        el.textContent = '正在读取云端配置…';
+                    }
                 }
 
                 function applyConfigToForm(cfg) {
@@ -886,26 +924,45 @@
 
                 async function loadConfigFromServer() {
                     try {
-                        const data = await fetchWithTimeout(`${API_BASE}?action=getApiConfig`, 6000);
-                        if (!data || data.success !== true) return;
+                        const data = await fetchWithTimeout(`${API_BASE}?action=getApiConfig`, 8000);
+                        if (!data || data.success !== true) throw new Error('云端返回异常');
                         const cfg = {
                             apiUser:    data.apiUser || '',
                             apiPass:    data.apiPass || '',
-                            sid:        data.sid || '24085',
+                            sid:        data.sid || '',
                             ascription: data.ascription || '',
                             paragraph:  data.paragraph || '',
                             exclude:    data.exclude || '',
                             uid:        data.uid || '',
                             customNotice: data.customNotice || ''
                         };
+                        cloudCfg = cfg;
+                        cloudCfgError = null;
+                        cloudCfgAt = Date.now();
                         localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
                         applyConfigToForm(cfg);
-                        console.log('[config] 已从云端同步配置');
+                        updateSidSyncHint();
+                        console.log('[config] 已从云端同步配置，项目ID=', cfg.sid || '(空)');
                     } catch (e) {
-                        console.warn('拉取云端配置失败，继续使用本地缓存:', e);
+                        cloudCfgError = (e && e.message) || String(e);
+                        console.warn('拉取云端配置失败:', e);
+                        updateSidSyncHint();
                     }
                 }
                 loadConfigFromServer();
+
+                // 创建订单前必须拿到云端配置：不拿本地缓存、更不用任何默认项目ID兜底
+                async function ensureCloudConfig() {
+                    if (!cloudCfg) await loadConfigFromServer();
+                    if (!cloudCfg) {
+                        throw new Error('无法读取云端配置（' + (cloudCfgError || '网络异常') + '）。请检查网络后刷新页面重试。');
+                    }
+                    const sid = String(cloudCfg.sid || '').trim();
+                    if (!sid) {
+                        throw new Error('云端未配置项目 ID。请在上方「基础配置」填写豪猪后台的项目ID并保存，再创建订单。');
+                    }
+                    return cloudCfg;
+                }
 
                 async function persistConfig(cfg) {
                     const qs = new URLSearchParams({
@@ -923,6 +980,10 @@
                     const data = await resp.json();
                     if (!data.success) throw new Error(data.error || '未知错误');
                     localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+                    cloudCfg = Object.assign({}, cfg);
+                    cloudCfgError = null;
+                    cloudCfgAt = Date.now();
+                    updateSidSyncHint();
                 }
 
                 window.saveApiConfig = async function() {
@@ -956,6 +1017,68 @@
                     showToast('✅ 基础配置已保存（已同步到云端）');
                 };
 
+                /* ---------- 项目ID自检 ---------- */
+                function escHtml(s) {
+                    return String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+                }
+                function renderCheckBox(lines, raw) {
+                    const box = document.getElementById('projectCheckResult');
+                    if (!box) return;
+                    box.classList.remove('hidden');
+                    let html = lines.join('');
+                    if (raw !== undefined) {
+                        html += '<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--text-tertiary);">平台原始返回</summary>'
+                            + '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.45;background:rgba(0,0,0,0.05);padding:8px;border-radius:8px;margin:6px 0 0;">'
+                            + escHtml(typeof raw === 'string' ? raw : JSON.stringify(raw, null, 2))
+                            + '</pre></details>';
+                    }
+                    box.innerHTML = html;
+                }
+
+                window.checkProjectIds = async function() {
+                    renderCheckBox(['⏳ 正在向平台查询该项目ID所属账号的项目列表…']);
+                    try {
+                        const data = await fetchWithTimeout(`${API_BASE}?action=platformProjects`, 20000);
+                        if (!data) { renderCheckBox(['⚠️ 查询无返回，请检查网络或后端是否已部署最新 order.js']); return; }
+                        const lines = [];
+                        lines.push(`<div><b>云端项目ID：</b>${escHtml(data.currentSid || '(空)')} <span style="color:var(--text-tertiary);">(来源:${escHtml(data.sidSource || '-')})</span></div>`);
+                        if (data.sidInList === true) {
+                            lines.push('<div style="color:var(--success);margin-top:4px;">✅ 该项目ID在你账号的项目列表中</div>');
+                        } else if (data.sidInList === false) {
+                            lines.push('<div style="color:var(--danger);margin-top:4px;font-weight:700;">⚠️ 该项目ID不在你账号的项目列表中 —— 这就是返回 13800138000 演示号的原因</div>');
+                        } else {
+                            lines.push('<div style="color:var(--text-tertiary);margin-top:4px;">平台未返回结构化项目列表，请看下方原始返回</div>');
+                        }
+                        if (data.ids && data.ids.length) {
+                            lines.push(`<div style="margin-top:6px;"><b>你账号下的项目ID：</b>${escHtml(data.ids.join('、'))}</div>`);
+                        }
+                        renderCheckBox(lines, data.raw !== undefined ? data.raw : data);
+                    } catch (e) {
+                        renderCheckBox([`⚠️ 查询失败：${escHtml(e.message)}`]);
+                    }
+                };
+
+                window.testFetchPhone = async function() {
+                    renderCheckBox(['⏳ 正在用云端配置真实取一次号，拿到号码会自动释放…']);
+                    try {
+                        const data = await fetchWithTimeout(`${API_BASE}?action=debugPhone`, 25000);
+                        if (!data) { renderCheckBox(['⚠️ 无返回，请确认后端已部署最新 order.js']); return; }
+                        const lines = [];
+                        if (data.demoPhone) {
+                            lines.push('<div style="color:var(--danger);font-weight:700;">⚠️ 平台返回演示号 ' + escHtml(data.phone) + '</div>');
+                        } else if (data.success) {
+                            lines.push('<div style="color:var(--success);font-weight:700;">✅ 取到真实号码 ' + escHtml(data.phone || '') + '（已释放）</div>');
+                        } else {
+                            lines.push('<div style="color:var(--danger);font-weight:700;">⚠️ 取号失败</div>');
+                        }
+                        if (data.verdict) lines.push(`<div style="margin-top:4px;">${escHtml(data.verdict)}</div>`);
+                        lines.push(`<div style="margin-top:6px;color:var(--text-tertiary);">请求：${escHtml(data.url || '')}</div>`);
+                        renderCheckBox(lines, data.raw !== undefined ? data.raw : data);
+                    } catch (e) {
+                        renderCheckBox([`⚠️ 试取失败：${escHtml(e.message)}`]);
+                    }
+                };
+
                 window.saveNotice = async function() {
                     showToast('⏳ 正在发布公告...');
                     try {
@@ -975,8 +1098,9 @@
                     const oid = 'HZ'
                         + Date.now().toString(36).toUpperCase().slice(-4)
                         + Math.random().toString(36).substring(2, 6).toUpperCase();
-                    const curCfg = getStoredConfig();
-                    let apiUrl = `${API_BASE}?action=createOrder&oid=${oid}&sid=${curCfg.sid}`;
+                    // 【改动】创建订单一律以云端配置为准（不再读本地缓存、不再有默认项目ID）
+                    const curCfg = await ensureCloudConfig();
+                    let apiUrl = `${API_BASE}?action=createOrder&oid=${oid}&sid=${encodeURIComponent(String(curCfg.sid).trim())}`;
                     const ttlEl = document.getElementById('customOrderTtl');
                     const ttlSec = parseInt(ttlEl && ttlEl.value, 10);
                     if (Number.isFinite(ttlSec) && ttlSec >= 30 && ttlSec <= 3600) {
@@ -993,9 +1117,51 @@
                         if (curCfg.uid)        apiUrl += `&uid=${encodeURIComponent(curCfg.uid)}`;
                     }
                     const resp = await fetch(apiUrl);
-                    const data = await resp.json();
-                    if (!data.success) throw new Error(data.error || '创建订单失败');
+                    let data;
+                    try {
+                        data = await resp.json();
+                    } catch (e) {
+                        const err = new Error(`创建订单失败：云端返回了非 JSON 内容（HTTP ${resp.status}）`);
+                        err.debug = { request: maskDebugUrl(apiUrl), httpStatus: resp.status, body: await resp.text().catch(() => '') };
+                        throw err;
+                    }
+                    if (!data.success) {
+                        const err = new Error(data.error || '创建订单失败');
+                        err.debug = data.debug || null;
+                        err.httpStatus = resp.status;
+                        throw err;
+                    }
                     return oid;
+                }
+
+                // 调试用：隐去 token，保留可判断的请求信息
+                function maskDebugUrl(u) {
+                    return String(u).replace(/token=[^&]*/gi, 'token=***');
+                }
+
+                // 【改动】错误信息 + 云端返回详情，直接显示在页面上，方便截图排查
+                function showApiError(err) {
+                    const box = document.getElementById('apiErrorBox');
+                    const msgEl = document.getElementById('apiErrorMsg');
+                    const dbgEl = document.getElementById('apiErrorDebug');
+                    if (!box || !msgEl || !dbgEl) return;
+                    const msg = (err && err.message) || '请求失败';
+                    msgEl.textContent = '⚠️ ' + msg;
+                    const debug = err && err.debug;
+                    if (debug) {
+                        let text;
+                        try { text = JSON.stringify(debug, null, 2); } catch (e) { text = String(debug); }
+                        dbgEl.textContent = text;
+                        dbgEl.parentElement.classList.remove('hidden');
+                    } else {
+                        dbgEl.textContent = err && err.httpStatus ? `HTTP ${err.httpStatus}（接口未返回详情）` : '接口未返回详情';
+                    }
+                    box.classList.remove('hidden');
+                }
+
+                function hideApiError() {
+                    const box = document.getElementById('apiErrorBox');
+                    if (box) box.classList.add('hidden');
                 }
 
                 async function createOrderAndGetLink(specifiedPhone = null) {
@@ -1018,16 +1184,17 @@
                         linkBox.innerHTML = links.map(l => `<div style="word-break: break-all; font-size: 12px; line-height: 1.4; border-bottom: 1px dashed rgba(0,0,0,0.05); padding: 2px 0; margin-bottom: 2px;">${l}</div>`).join('');
                     }
                     document.getElementById('orderResult').classList.remove('hidden');
+                    hideApiError();
                 }
 
-                window.createSingleOrder = async function() { try { const link = await createOrderAndGetLink(); showOrderResult('✅ 订单已创建', link); showToast('✅ 订单已创建'); } catch(e) { showToast('⚠️ ' + e.message); } };
+                window.createSingleOrder = async function() { try { const link = await createOrderAndGetLink(); showOrderResult('✅ 订单已创建', link); showToast('✅ 订单已创建'); } catch(e) { showApiError(e); showToast('⚠️ ' + e.message); } };
 
                 window.createBatchOrders = async function() {
                     const count = parseInt(document.getElementById('batchCount').value) || 5;
                     if (count < 1 || count > 50) { showToast('⚠️ 数量需在 1–50 之间'); return; }
                     showToast('⏳ 正在批量创建...');
                     try { const promises = Array.from({ length: count }, () => createOrderAndGetLink()); const links = await Promise.all(promises); showOrderResult(`✅ 已创建 ${count} 个订单`, links.join('\n')); showToast('✅ 批量创建成功'); } 
-                    catch(e) { showToast('⚠️ 批量创建出现错误：' + e.message); }
+                    catch(e) { showApiError(e); showToast('⚠️ 批量创建出现错误：' + e.message); }
                 };
 
                 window.createCustomPhoneOrder = async function() {
@@ -1035,7 +1202,7 @@
                     const phone = phoneInput.value.trim();
                     if (!phone) { showToast('⚠️ 请输入指定手机号'); return; }
                     try { const link = await createOrderAndGetLink(phone); showOrderResult(`✅ 指定号码 [${phone}] 订单已创建`, link); phoneInput.value = ''; showToast('✅ 指定号码订单已创建'); window.recordLoaded = false; } 
-                    catch(e) { showToast('⚠️ ' + e.message); }
+                    catch(e) { showApiError(e); showToast('⚠️ ' + e.message); }
                 };
 
                 window.lockOrder = async function(oid) {

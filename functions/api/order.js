@@ -115,7 +115,52 @@ export async function onRequest(context) {
     const apiCfg = await getConfig('__api_config__') || {};
     const apiUser = apiCfg.user || '';
     const apiPass = apiCfg.pass || '';
-    const sid = url.searchParams.get('sid') || apiCfg.sid || '24085';
+    // 【改动】不再硬编码兜底项目ID：请求值 > 云端配置值 > 空（空则直接报错，避免静默走错误项目返回测试号）
+    const sidFromQuery = (url.searchParams.get('sid') || '').trim();
+    const sidFromConfig = String(apiCfg.sid || '').trim();
+    const sid = sidFromQuery || sidFromConfig;
+    const sidSource = sidFromQuery ? 'request' : (sidFromConfig ? 'cloud' : 'none');
+
+    // 【改动】号码与调试工具
+    function isValidPhoneNumber(value) {
+      return /^1\d{10}$/.test(String(value || '').trim());
+    }
+    function maskToken(text) {
+      return String(text == null ? '' : text).replace(/token=[^&"'\s]+/gi, 'token=***');
+    }
+    // 【改动】平台「演示号/占位号」识别
+    // 豪猪在项目ID无效、未开通、账号无该项目权限时，仍返回 code=0 且 phone=13800138000（移动测试号段）
+    // 这类号码格式合法，会骗过格式校验，必须单独拦截，否则会被当作真实号码发给用户
+    const DEMO_PHONE_EXACT = ['13800138000', '13800138001', '138000138000'];
+    function isDemoPhone(value) {
+      const p = String(value || '').trim();
+      if (!p) return false;
+      if (DEMO_PHONE_EXACT.includes(p)) return true;
+      // 138001380xx 整段都是移动的测试号
+      if (/^138001380\d{2}$/.test(p)) return true;
+      return false;
+    }
+    function demoPhoneResponse(raw, extra) {
+      return jsonResponse({
+        error: '接码平台返回的是演示号码 13800138000（不是真实手机号）。'
+          + '通常代表：项目ID（sid）在该账号下不存在/未开通/无权限，或该项目是平台测试项目。'
+          + '请在管理端点「🔍 检查项目ID」，确认当前项目ID是否属于你的账号。',
+        debug: platformDebug(Object.assign({ reason: 'demo_phone', demoPhone: true, raw }, extra || {}))
+      }, 502);
+    }
+    function platformDebug(extra) {
+      return Object.assign({
+        sidSource,
+        sidTail: sid ? '**' + String(sid).slice(-4) : '',
+        server: 'api.haozhuma.com'
+      }, extra || {});
+    }
+    function sidMissingResponse() {
+      return jsonResponse({
+        error: '未配置项目ID（sid），已停止取号。请在管理端「基础配置」填写并保存后再生成订单。',
+        debug: platformDebug({ reason: 'sid_empty', hint: '云端 __api_config__.sid 为空，且请求未携带 sid' })
+      }, 400);
+    }
 
     const poolActions = [
       'addPhone', 'removePhone', 'poolList', 'resetPool', 'releasePoolPhone', 'logList',
@@ -123,13 +168,24 @@ export async function onRequest(context) {
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'createOrder', 'listActiveOrders', 'listAllOrders', 'releaseAllOrders',
       'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex',
-      'getNotice'
+      'getNotice', 'platformProjects', 'debugPhone'
     ];
     if (!oid && !poolActions.includes(action)) {
       return jsonResponse({ error: '缺少订单ID' }, 400);
     }
 
     const HAOZHU = { server: 'api.haozhuma.com', user: apiUser, pass: apiPass, sid };
+
+    // 【改动】取号时以「云端配置的项目ID」为权威，订单里记录的旧/错误 sid 只作参考
+    // 避免历史上用默认值创建出来的订单，一直带着错误项目去请求平台（会返回测试号）
+    function resolveOrderSid(order) {
+      const cloud = String(HAOZHU.sid || '').trim();
+      const stored = String((order && order.sid) || '').trim();
+      if (cloud && stored && cloud !== stored) {
+        return { sid: cloud, mismatch: stored };
+      }
+      return { sid: cloud || stored, mismatch: '' };
+    }
 
     // ===== 订单读写 =====
     async function getOrder(oid) {
@@ -283,7 +339,8 @@ export async function onRequest(context) {
       } else {
         try {
           const tokenStr = await getValidToken();
-          const orderSid = order.sid || HAOZHU.sid;
+          const orderSid = resolveOrderSid(order).sid;
+          if (!orderSid) return;
           await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${orderSid}&phone=${order.phone}`);
         } catch (e) { console.error('释放号码失败:', e); }
       }
@@ -311,7 +368,9 @@ export async function onRequest(context) {
           success: true,
           apiUser: cfg.user || '',
           apiPass: cfg.pass || '',
-          sid: cfg.sid || '24085',
+          sid: cfg.sid || '',
+          sidConfigured: !!String(cfg.sid || '').trim(),
+          sidSource: String(cfg.sid || '').trim() ? 'cloud' : 'none',
           ascription: cfg.ascription || '',
           paragraph: cfg.paragraph || '',
           exclude: cfg.exclude || '',
@@ -336,6 +395,11 @@ export async function onRequest(context) {
         const newUid = url.searchParams.get('uid') || '';
         const newCustomNotice = url.searchParams.get('customNotice');
 
+        // 【改动】项目ID只接受纯数字，并且不再用硬编码默认值顶替
+        if (newSid && !/^\d{3,10}$/.test(newSid)) {
+          return jsonResponse({ error: '项目ID格式不正确（应为 3–10 位纯数字，可在豪猪后台项目列表查看）' }, 400);
+        }
+
         const existing = await getConfig('__api_config__') || {};
 
         let finalUser = existing.user || '';
@@ -355,7 +419,7 @@ export async function onRequest(context) {
         const newConfig = {
           user: finalUser,
           pass: finalPass,
-          sid: newSid || existing.sid || '24085',
+          sid: newSid || existing.sid || '',
           ascription: newAscription,
           paragraph: newParagraph,
           exclude: newExclude,
@@ -492,6 +556,8 @@ export async function onRequest(context) {
 
       case 'createOrder': {
         if (!oid) return jsonResponse({ error: '缺少订单ID' }, 400);
+        // 【改动】没有项目ID直接拒绝创建，避免生成一批注定取到错误号码的订单
+        if (!sid) return sidMissingResponse();
         const existing = await getOrder(oid);
         if (existing) return jsonResponse({ error: '订单已存在' }, 400);
 
@@ -586,6 +652,69 @@ export async function onRequest(context) {
         return jsonResponse({ success: true });
       }
 
+      // 【新增】一键自检：列出该账号下真实可用的项目ID，用来确认当前 sid 是否真的属于自己
+      case 'platformProjects': {
+        const tokenStr = await getValidToken();
+        const resp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=getProject&token=${tokenStr}`);
+        const text = await resp.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        let list = [];
+        if (Array.isArray(data)) list = data;
+        else if (data && Array.isArray(data.data)) list = data.data;
+        else if (data && data.data && Array.isArray(data.data.list)) list = data.data.list;
+        else if (data && Array.isArray(data.list)) list = data.list;
+        const ids = list.map(it => String((it && (it.sid || it.id || it.projectId || it.project_id)) || '')).filter(Boolean);
+        return jsonResponse({
+          success: !data ? false : (data.code == 0),
+          httpStatus: resp.status,
+          currentSid: HAOZHU.sid,
+          sidSource,
+          sidInList: ids.length ? ids.includes(String(HAOZHU.sid)) : null,
+          total: list.length,
+          ids: ids.slice(0, 200),
+          projects: list.slice(0, 200),
+          raw: data || String(text).slice(0, 800)
+        });
+      }
+
+      // 【新增】一键自检：用云端配置真实取一次号，把平台的原始返回原样暴露出来（拿到号会立即释放）
+      case 'debugPhone': {
+        if (!sid) return sidMissingResponse();
+        const tokenStr = await getValidToken();
+        let testUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${sid}`;
+        ['ascription', 'paragraph', 'exclude', 'isp', 'Province', 'uid'].forEach(k => {
+          const v = url.searchParams.get(k);
+          if (v) testUrl += `&${k}=${encodeURIComponent(v)}`;
+        });
+        const resp = await fetchWithTimeout(testUrl);
+        const text = await resp.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        const gotPhone = data && (data.phone || data.Phone || data.mobile);
+        let released = false;
+        if (data && data.code == 0 && gotPhone) {
+          try {
+            await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${sid}&phone=${encodeURIComponent(gotPhone)}`);
+            released = true;
+          } catch (e) {}
+        }
+        return jsonResponse({
+          success: !!(data && data.code == 0),
+          url: maskToken(testUrl),
+          httpStatus: resp.status,
+          sid,
+          sidSource,
+          phone: gotPhone || null,
+          demoPhone: !!gotPhone && isDemoPhone(gotPhone),
+          released,
+          verdict: gotPhone && isDemoPhone(gotPhone)
+            ? '拿到了演示号 13800138000：当前项目ID对该账号无效/未开通/是测试项目'
+            : (data && data.code == 0 ? '拿到了真实号码，配置正常' : '取号失败，见 raw 的平台原始返回'),
+          raw: data || String(text).slice(0, 800)
+        });
+      }
+
       case 'getBalance': {
         const tokenStr = await getValidToken();
         const balanceResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=getSummary&token=${tokenStr}`);
@@ -626,8 +755,11 @@ export async function onRequest(context) {
       }
 
       case 'addPhone': {
-        const phone = url.searchParams.get('phone');
+        const phone = (url.searchParams.get('phone') || '').trim();
         if (!phone) return jsonResponse({ error: '缺少 phone 参数' }, 400);
+        // 【改动】号池不收非法号与平台演示号，避免脏号长期循环发放
+        if (!isValidPhoneNumber(phone)) return jsonResponse({ error: '号码格式不合法（需 11 位、1 开头）' }, 400);
+        if (isDemoPhone(phone)) return jsonResponse({ error: '拒收平台演示号 13800138000（不是真实号码）' }, 400);
         const existing = await DB.prepare('SELECT phone FROM phone_pool WHERE phone = ?').bind(phone).first();
         if (existing) return jsonResponse({ error: '号码已存在' }, 400);
         await DB.prepare("INSERT INTO phone_pool (phone, status, oid, expire) VALUES (?, 'available', NULL, NULL)")
@@ -710,7 +842,9 @@ export async function onRequest(context) {
           ).bind(oid).run();
           return jsonResponse({ status: 'expired', phone: null, expire: null, code: null, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
         }
-        return jsonResponse({ ...order, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
+        // 【改动】对外返回前过滤异常号码，避免把历史脏数据（如测试号）继续显示给用户
+        const safePhone = (isValidPhoneNumber(order.phone) && !isDemoPhone(order.phone)) ? order.phone : null;
+        return jsonResponse({ ...order, phone: safePhone, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
       }
 
       case 'getPhone': {
@@ -738,11 +872,22 @@ export async function onRequest(context) {
         }
 
         // 进行中且未到期：直接返回当前号码，不重复占用
-        if (order.status === 'active' && order.expire && Date.now() < order.expire) {
+        // 【改动】历史订单里可能存着异常号码（非 11 位、或平台演示号 13800138000），这里先自检，异常则作废重取
+        const storedPhoneOk = isValidPhoneNumber(order.phone) && !isDemoPhone(order.phone);
+        if (order.status === 'active' && order.expire && Date.now() < order.expire && storedPhoneOk) {
           return jsonResponse({
             phone: order.phone, expire: order.expire, ttl: resolveTtlSec(order.filters),
             reused: reuse.canReuse, ...reusePayload(order)
           });
+        }
+        if (order.status === 'active' && order.expire && Date.now() < order.expire && !storedPhoneOk) {
+          await removeFromActiveIndex(oid);
+          order.status = 'new';
+          order.phone = null;
+          order.expire = null;
+          order.code = null;
+          order.fromPool = false;
+          await saveOrder(oid, order);
         }
 
         // 进行中但已到期
@@ -766,8 +911,15 @@ export async function onRequest(context) {
           ).bind(order.phone).run();
         }
 
+        const resolvedSid = resolveOrderSid(order);
+        const orderSid = resolvedSid.sid;
+        // 【改动】订单和云端都没有项目ID时，不再带着空 sid 去请求平台（那样必然拿到异常号）
+        if (!orderSid) return sidMissingResponse();
+        if (resolvedSid.mismatch) {
+          console.warn('[sid] 订单记录的项目ID与云端不一致，已改用云端：', resolvedSid.mismatch, '->', orderSid);
+          await addLog(order.phone || '', oid, 'sid_mismatch_use_cloud');
+        }
         const tokenStr = await getValidToken();
-        const orderSid = order.sid || HAOZHU.sid;
         const ttlMs = resolveTtlSec(order.filters) * 1000;
 
         // ===== 多次接码：沿用同一号码（指定号码接口重新占用）=====
@@ -779,6 +931,9 @@ export async function onRequest(context) {
             const phoneData = await phoneResp.json();
             if (phoneData.code == 0) {
               const realPhone = phoneData.phone || phoneData.Phone || phoneData.mobile || reuse.reusePhone;
+              if (!isValidPhoneNumber(realPhone) || isDemoPhone(realPhone)) {
+                throw new Error('平台返回的号码异常：' + realPhone);
+              }
               order.phone = realPhone;
               order.expire = Date.now() + ttlMs;
               order.status = 'active';
@@ -826,6 +981,19 @@ export async function onRequest(context) {
           const phoneData = await phoneResp.json();
           if (phoneData.code == 0) {
             const realPhone = phoneData.phone || phoneData.Phone || phoneData.mobile || order.assignedPhone;
+            // 【改动】指定号码分支同样拦截演示号
+            if (isDemoPhone(realPhone)) {
+              return demoPhoneResponse(phoneData, {
+                action: 'getPhone(assigned)', httpStatus: phoneResp.status,
+                url: maskToken(reqUrl), platformCode: phoneData.code, platformMsg: phoneData.msg || ''
+              });
+            }
+            if (!isValidPhoneNumber(realPhone)) {
+              return jsonResponse({
+                error: '平台返回的号码格式异常：' + realPhone,
+                debug: platformDebug({ action: 'getPhone(assigned)', httpStatus: phoneResp.status, platformCode: phoneData.code, platformMsg: phoneData.msg || '', raw: phoneData })
+              }, 502);
+            }
             order.phone = realPhone;
             order.expire = Date.now() + ttlMs;
             order.status = 'active';
@@ -836,34 +1004,75 @@ export async function onRequest(context) {
             await updateActiveIndex(oid, realPhone, order.expire);
             return jsonResponse({ phone: realPhone, expire: order.expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
           }
-          return jsonResponse({ error: '获取指定手机号失败：' + (phoneData.msg || '平台无该号或已被占用') }, 400);
+          return jsonResponse({
+            error: '获取指定手机号失败：' + (phoneData.msg || '平台无该号或已被占用'),
+            debug: platformDebug({ action: 'getPhone(assigned)', httpStatus: phoneResp.status, platformCode: phoneData.code, platformMsg: phoneData.msg || '', raw: phoneData })
+          }, 400);
         }
 
         // 原子占用池中号码，避免并发下多个订单抢到同一号码
+        // 【改动】池号必须先过平台校验：格式不合法或平台拒绝时标记 suspect 并继续取下一个，绝不把死号直接发给用户
         const expire = Date.now() + ttlMs;
-        const pickedRes = await DB.prepare(`
-          UPDATE phone_pool SET status = 'in_use', oid = ?, expire = ?
-          WHERE phone = (SELECT phone FROM phone_pool WHERE status = 'available' ORDER BY RANDOM() LIMIT 1)
-          RETURNING phone
-        `).bind(oid, expire).all();
+        const POOL_MAX_TRY = 3;
+        const poolRejected = [];
 
-        const picked = pickedRes.results && pickedRes.results[0];
-        if (picked) {
+        for (let attempt = 0; attempt < POOL_MAX_TRY; attempt++) {
+          const pickedRes = await DB.prepare(`
+            UPDATE phone_pool SET status = 'in_use', oid = ?, expire = ?
+            WHERE phone = (
+              SELECT phone FROM phone_pool
+              WHERE status = 'available' AND length(trim(phone)) = 11 AND phone LIKE '1%'
+              ORDER BY RANDOM() LIMIT 1
+            )
+            RETURNING phone
+          `).bind(oid, expire).all();
+
+          const picked = pickedRes.results && pickedRes.results[0];
+          if (!picked) break;
+
           const phone = picked.phone;
-          try {
-            const activateUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${phone}`;
-            await fetchWithTimeout(activateUrl);
-          } catch (e) {}
+          let ok = false;
+          let platformCode = null;
+          let platformMsg = '';
 
-          order.phone = phone;
-          order.expire = expire;
-          order.status = 'active';
-          order.code = null;
-          order.fromPool = true;
-          order.phoneAssignedAt = Date.now();
-          await saveOrder(oid, order);
-          await updateActiveIndex(oid, phone, expire);
-          return jsonResponse({ phone, expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
+          if (!isValidPhoneNumber(phone)) {
+            platformMsg = '本地校验失败：不是 11 位手机号';
+          } else {
+            try {
+              const activateUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${phone}`;
+              const actResp = await fetchWithTimeout(activateUrl);
+              const actData = await actResp.json();
+              platformCode = actData && actData.code;
+              platformMsg = (actData && actData.msg) || '';
+              // 【改动】平台对池内号码激活时若返回演示号，说明该号不在项目内，必须判为不可用
+              const actPhone = (actData && (actData.phone || actData.Phone || actData.mobile)) || '';
+              ok = !!actData && actData.code == 0
+                && !isDemoPhone(actPhone)
+                && isValidPhoneNumber(actData.phone || actData.Phone || actData.mobile || phone);
+              if (!ok && !platformMsg && isDemoPhone(actPhone)) platformMsg = '平台返回演示号，该号码不在当前项目内';
+            } catch (e) {
+              platformMsg = '请求平台异常：' + (e.message || e);
+            }
+          }
+
+          if (ok) {
+            order.phone = phone;
+            order.expire = expire;
+            order.status = 'active';
+            order.code = null;
+            order.fromPool = true;
+            order.phoneAssignedAt = Date.now();
+            await saveOrder(oid, order);
+            await updateActiveIndex(oid, phone, expire);
+            return jsonResponse({ phone, expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
+          }
+
+          // 池号不可用：标记 suspect，不再参与取号，同时记录日志方便管理员清理
+          poolRejected.push({ phone, platformCode, platformMsg });
+          await DB.prepare(
+            "UPDATE phone_pool SET status = 'suspect', oid = NULL, expire = NULL WHERE phone = ?"
+          ).bind(phone).run();
+          await addLog(phone, oid, 'pool_rejected');
         }
 
         // 池中无可用号码，走平台取号
@@ -877,9 +1086,42 @@ export async function onRequest(context) {
         if (f.uid)        apiUrl += `&uid=${encodeURIComponent(f.uid)}`;
 
         const phoneResp = await fetchWithTimeout(apiUrl);
-        const phoneData = await phoneResp.json();
+        let phoneData;
+        try {
+          phoneData = await phoneResp.json();
+        } catch (e) {
+          return jsonResponse({
+            error: '接码平台返回了非 JSON 内容（HTTP ' + phoneResp.status + '）',
+            debug: platformDebug({
+              action: 'getPhone', httpStatus: phoneResp.status,
+              url: maskToken(apiUrl), parseError: String(e.message || e), poolRejected
+            })
+          }, 502);
+        }
+
         if (phoneData.code == 0) {
           const phone = phoneData.phone || phoneData.Phone || phoneData.mobile;
+          // 【改动】平台返回演示号：说明项目ID无效/未开通/无权限，绝不落库、绝不发给用户
+          if (isDemoPhone(phone)) {
+            try {
+              await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${orderSid}&phone=${encodeURIComponent(phone)}`);
+            } catch (e) {}
+            await addLog(phone, oid, 'demo_phone_blocked');
+            return demoPhoneResponse(phoneData, {
+              action: 'getPhone', httpStatus: phoneResp.status,
+              url: maskToken(apiUrl), platformCode: phoneData.code,
+              platformMsg: phoneData.msg || '', poolRejected
+            });
+          }
+          if (!isValidPhoneNumber(phone)) {
+            return jsonResponse({
+              error: '平台返回的号码格式异常：' + (phone || '(空)'),
+              debug: platformDebug({
+                action: 'getPhone', httpStatus: phoneResp.status, url: maskToken(apiUrl),
+                platformCode: phoneData.code, platformMsg: phoneData.msg || '', raw: phoneData, poolRejected
+              })
+            }, 502);
+          }
           order.phone = phone;
           order.expire = Date.now() + ttlMs;
           order.status = 'active';
@@ -890,7 +1132,13 @@ export async function onRequest(context) {
           await updateActiveIndex(oid, phone, order.expire);
           return jsonResponse({ phone, expire: order.expire, ttl: resolveTtlSec(order.filters), reused: false, ...reusePayload(order), ...reuseExtra });
         }
-        return jsonResponse({ error: phoneData.msg || '取号失败' }, 500);
+        return jsonResponse({
+          error: phoneData.msg || '取号失败（平台未返回原因）',
+          debug: platformDebug({
+            action: 'getPhone', httpStatus: phoneResp.status, url: maskToken(apiUrl),
+            platformCode: phoneData.code, platformMsg: phoneData.msg || '', raw: phoneData, poolRejected
+          })
+        }, 500);
       }
 
       case 'release': {
@@ -931,10 +1179,21 @@ export async function onRequest(context) {
         if (!order.phone) return jsonResponse({ error: '订单不存在' }, 404);
         if (order.status !== 'active') return jsonResponse({ status: order.status, code: order.code || null, ...reusePayload(order) });
 
+        const orderSid = resolveOrderSid(order).sid;
+        if (!orderSid) return sidMissingResponse();
         const tokenStr = await getValidToken();
-        const orderSid = order.sid || HAOZHU.sid;
         const smsResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=getMessage&token=${tokenStr}&sid=${orderSid}&phone=${order.phone}`);
-        const smsData = await smsResp.json();
+        let smsData;
+        try {
+          smsData = await smsResp.json();
+        } catch (e) {
+          return jsonResponse({
+            code: null, status: 'active',
+            smsError: '接码平台返回了非 JSON 内容（HTTP ' + smsResp.status + '）',
+            debug: platformDebug({ action: 'getMessage', httpStatus: smsResp.status, parseError: String(e.message || e) }),
+            ...reusePayload(order)
+          });
+        }
 
         if (smsData.code == 0) {
           const raw = smsData.sms || smsData.Sms || smsData.message || smsData.code_text || '';
@@ -966,7 +1225,11 @@ export async function onRequest(context) {
             }
           }
         }
-        return jsonResponse({ code: null, status: 'active', ...reusePayload(order) });
+        // 【改动】平台没给验证码时，把平台原始返回一并带回，便于排查（仅在非成功码时携带）
+        const smsDebugPayload = (smsData && smsData.code != 0)
+          ? { smsDebug: platformDebug({ action: 'getMessage', platformCode: smsData.code, platformMsg: smsData.msg || '', raw: smsData }) }
+          : {};
+        return jsonResponse({ code: null, status: 'active', ...reusePayload(order), ...smsDebugPayload });
       }
 
       case 'setPhone': {
