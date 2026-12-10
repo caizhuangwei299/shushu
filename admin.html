@@ -686,6 +686,17 @@
 
         <!-- ============ Tab 4: 我的 ============ -->
         <div data-page-node-id="d7fRyROgTsK1zR6DEtrn4X" id="tab-profile" class="view">
+            <div class="ios-card">
+                <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔐</span> 管理密钥</span><span class="ios-card-sub">保护后台接口</span></div>
+                <div class="form-group">
+                    <label>管理密钥 (adminKey)</label>
+                    <input type="password" id="adminKeyInput" placeholder="与云端环境变量 ADMIN_KEY 保持一致">
+                    <div id="adminKeyHint" style="margin-top:5px;font-size:11px;line-height:1.5;color:var(--text-tertiary);">此密钥用于调用后台管理接口，需与 Cloudflare 环境变量 ADMIN_KEY 相同。只保存在本机浏览器。</div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="saveAdminKey()">保存管理密钥</button>
+                <div id="adminKeyResult" class="hidden alert alert-success">✅ 管理密钥已保存</div>
+            </div>
+
             <div data-page-node-id="0SCmvgn7LUCPusRWF3wQCs" class="ios-card">
                 <div data-page-node-id="LLAb9S5qgKJTXrljJqSjzQ" class="ios-card-header"><span data-page-node-id="qDXYvksZNrdZMajberHAWi" class="ios-card-title"><span data-page-node-id="jOxg5KKECvOn0exbGLnaHB" class="emoji">🔑</span> API 账号配置</span></div>
                 <div data-page-node-id="6qP2aecAVFgKfyOa7BTCvI" class="form-group"><label data-page-node-id="9qCjtLE5LcRkICIRipnwFT">API 账号 (User)</label><input data-page-node-id="igKcegJNjjp707emaOAAYb" type="text" id="configApiUser" placeholder="输入接码平台账号"></div>
@@ -733,8 +744,53 @@
 
             const API_BASE = '/api/order';
             const PAGE_SIZE = 20;
+            const ADMIN_KEY_STORAGE = 'hao_admin_key';
+
+            // 读取本地保存的管理密钥（用于调用后端管理接口时鉴权）
+            function getAdminKey() {
+                try { return (localStorage.getItem(ADMIN_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+            }
+            function setAdminKey(val) {
+                try { localStorage.setItem(ADMIN_KEY_STORAGE, val); } catch (e) {}
+            }
+
+            // 包装 fetch：发往 /api/order 的请求自动附带 adminKey（含 fetchWithTimeout 内部调用）
+            const _nativeFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+                let target = (typeof input === 'string') ? input : (input && input.url ? input.url : String(input));
+                if (target.indexOf('/api/order') !== -1) {
+                    const key = getAdminKey();
+                    if (key) {
+                        const sep = target.indexOf('?') === -1 ? '?' : '&';
+                        target = target + sep + 'adminKey=' + encodeURIComponent(key);
+                    }
+                    if (typeof input === 'string') {
+                        input = target;
+                    } else if (input && input.url) {
+                        input = new Request(target, input);
+                    } else if (input instanceof Request) {
+                        input = new Request(target, { method: input.method, headers: input.headers, body: input.body, signal: input.signal });
+                    }
+                }
+                return _nativeFetch(input, init);
+            };
 
             const toastEl = document.getElementById('toast');
+
+            // 管理密钥：保存到本地 + 回显
+            window.saveAdminKey = function() {
+                const val = (document.getElementById('adminKeyInput').value || '').trim();
+                if (!val) { showToast('⚠️ 请输入管理密钥'); return; }
+                setAdminKey(val);
+                const result = document.getElementById('adminKeyResult');
+                result.classList.remove('hidden');
+                setTimeout(() => result.classList.add('hidden'), 3000);
+                showToast('✅ 管理密钥已保存');
+            };
+            (function initAdminKeyInput() {
+                const input = document.getElementById('adminKeyInput');
+                if (input) input.value = getAdminKey();
+            })();
 
             let toastTimer = null;
             function showToast(msg, duration) {
@@ -1032,7 +1088,8 @@
                         if (!data || data.success !== true) throw new Error('云端返回异常');
                         const cfg = {
                             apiUser:    data.apiUser || '',
-                            apiPass:    data.apiPass || '',
+                            // 【安全】后端不再返回明文密码；保留本地已存的密码，没有则留空（保存时才需重填）
+                            apiPass:    getStoredConfig().apiPass || '',
                             sid:        data.sid || '',
                             ascription: data.ascription || '',
                             paragraph:  data.paragraph || '',

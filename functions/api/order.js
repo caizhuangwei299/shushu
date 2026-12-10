@@ -98,6 +98,34 @@ export async function onRequest(context) {
     const DB = env.DB;
     if (!DB) throw new Error('严重错误：D1 数据库 (DB) 未绑定');
 
+    // ===== 管理端鉴权 =====
+    // adminKey 存在环境变量 ADMIN_KEY（不进 D1、不进仓库），前端管理页输入后随请求携带。
+    // 未配置 ADMIN_KEY 时，管理接口一律拒绝（fail-closed），避免误开放。
+    const ADMIN_KEY = String(env.ADMIN_KEY || '').trim();
+    function isAdminAuthorized() {
+      if (!ADMIN_KEY) return false;
+      const provided = (url.searchParams.get('adminKey') || '').trim();
+      // 用恒定时间比较，降低时序侧信道风险
+      const a = provided, b = ADMIN_KEY;
+      let diff = a.length ^ b.length;
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+      }
+      return diff === 0;
+    }
+    function adminDeniedResponse() {
+      return jsonResponse({ error: '无权限访问（管理接口需要正确的 adminKey）' }, 403);
+    }
+    // 管理端接口清单：这些接口会读/写敏感数据（API 配置、号池、订单、卡密、余额等），必须鉴权
+    const ADMIN_ACTIONS = new Set([
+      'getApiConfig', 'saveApiConfig', 'listActiveOrders', 'listAllOrders',
+      'createOrder', 'releaseAllOrders', 'rebuildOrderIndex', 'cancelRecvPhone',
+      'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
+      'platformProjects', 'debugPhone', 'getBalance', 'blockPhone', 'lockOrder',
+      'poolList', 'addPhone', 'removePhone', 'resetPool', 'releasePoolPhone',
+      'logList', 'setPhone'
+    ]);
+
     // ===== 配置读写工具（替代 __api_config__ / __token_data__）=====
     async function getConfig(key) {
       const row = await DB.prepare('SELECT value FROM kv_store WHERE key = ?').bind(key).first();
@@ -299,17 +327,24 @@ export async function onRequest(context) {
     }
 
     // ===== Token =====
+    // 用 SHA-256 哈希记录账号/密码指纹，仅用于判断账号是否变更，不在 D1 里存明文密码
+    async function credentialFingerprint(user, pass) {
+      const data = new TextEncoder().encode(`${user}\u0000${pass}`);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function getValidToken() {
       if (!HAOZHU.user || !HAOZHU.pass) throw new Error('未配置接码平台账号密码');
 
       const tokenData = await getConfig('__token_data__');
       let tokenStr = tokenData ? tokenData.token : null;
       let tokenExpiry = tokenData ? tokenData.expire : 0;
-      const tokenApiUser = tokenData ? tokenData.apiUser : null;
-      const tokenApiPass = tokenData ? tokenData.apiPass : null;
+      const tokenFingerprint = tokenData ? tokenData.fingerprint : null;
+      const currentFingerprint = await credentialFingerprint(HAOZHU.user, HAOZHU.pass);
 
       const needLogin = !tokenStr || Date.now() >= tokenExpiry - 300000
-        || tokenApiUser !== HAOZHU.user || tokenApiPass !== HAOZHU.pass;
+        || tokenFingerprint !== currentFingerprint;
 
       if (needLogin) {
         const loginResp = await fetchWithTimeout(
@@ -320,7 +355,7 @@ export async function onRequest(context) {
           tokenStr = loginData.token || loginData.Token || loginData.access_token;
           tokenExpiry = Date.now() + 3500000;
           await putConfig('__token_data__', {
-            token: tokenStr, expire: tokenExpiry, apiUser: HAOZHU.user, apiPass: HAOZHU.pass
+            token: tokenStr, expire: tokenExpiry, fingerprint: currentFingerprint
           });
         } else {
           throw new Error('接码平台登录失败：' + (loginData.msg || ''));
@@ -361,13 +396,19 @@ export async function onRequest(context) {
     }
 
     // ===== 业务分发 =====
+    // 管理接口统一鉴权：未通过直接拒绝（用户端 status/getPhone/getSMS/release/getNotice 除外）
+    if (ADMIN_ACTIONS.has(action) && !isAdminAuthorized()) {
+      return adminDeniedResponse();
+    }
+
     switch (action) {
       case 'getApiConfig': {
         const cfg = await getConfig('__api_config__') || {};
         return jsonResponse({
           success: true,
           apiUser: cfg.user || '',
-          apiPass: cfg.pass || '',
+          // 【安全】不再返回明文密码。前端只需回显账号与各项设置，密码留空占位即可
+          apiPassConfigured: !!String(cfg.pass || '').trim(),
           sid: cfg.sid || '',
           sidConfigured: !!String(cfg.sid || '').trim(),
           sidSource: String(cfg.sid || '').trim() ? 'cloud' : 'none',
