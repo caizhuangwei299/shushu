@@ -907,7 +907,6 @@
 
             <div id="errorBox" class="hidden">
                 <div class="status-text status-error" id="errorMessage"></div>
-                <pre id="errorDebug" class="hidden" style="margin:8px 0 0;padding:8px 10px;background:rgba(0,0,0,0.04);border-radius:8px;font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;text-align:left;max-height:200px;overflow:auto;user-select:all;color:var(--text-secondary);"></pre>
                 <button class="btn btn-secondary" onclick="location.reload()" style="margin-top: 16px;">🔄 重试</button>
             </div>
         </div>
@@ -1335,22 +1334,11 @@
                 copyText(code);
             };
 
-            // 【改动】出错时把云端（接码平台）的原始返回一并显示，方便排查，不再只给一句笼统提示
+            // 【买家友好】取号失败只显示一句友好提示，不向买家暴露对接码、平台返回、调试信息
+            // 详细原因只打到浏览器控制台，供自己排查
             function showErrorWithDebug(err) {
-                const msg = (err && err.message) || '请求失败';
-                errorMessage.textContent = msg;
-                const dbgEl = document.getElementById('errorDebug');
-                if (!dbgEl) return;
-                const info = (err && err.data && (err.data.debug || err.data.smsDebug)) || null;
-                if (info) {
-                    let text;
-                    try { text = JSON.stringify(info, null, 2); } catch (e) { text = String(info); }
-                    dbgEl.textContent = text;
-                    dbgEl.classList.remove('hidden');
-                } else {
-                    dbgEl.textContent = '';
-                    dbgEl.classList.add('hidden');
-                }
+                console.warn('[取号失败]', (err && err.message) || '', (err && err.data) || '');
+                errorMessage.textContent = '暂无可用账号，请联系商家';
             }
 
             async function apiCall(action, params = {}) {
@@ -1472,14 +1460,10 @@
                             if (sms.ttl) updateTtlText(sms.ttl);
                             applyReuseInfo(sms);
 
-                            // 【改动】平台返回异常时，把原因直接显示在倒计时下方，并留存到控制台便于排查
+                            // 【买家友好】平台返回异常的原因只打到控制台，不在买家界面显示对接码/平台信息
                             if (sms.smsDebug) {
                                 window.__lastSmsDebug = sms.smsDebug;
                                 console.warn('[SMS] 云端返回异常', sms.smsDebug);
-                                const hintEl = document.getElementById('countdownHint');
-                                if (hintEl) {
-                                    hintEl.textContent = '平台返回：' + (sms.smsDebug.platformMsg || ('错误码 ' + sms.smsDebug.platformCode));
-                                }
                             }
 
                             if (sms.status === 'expired') {
@@ -1510,8 +1494,8 @@
                         }
                         const errInfo = error.data && (error.data.debug || error.data.smsDebug);
                         if (errInfo) {
-                            const hintEl = document.getElementById('countdownHint');
-                            if (hintEl) hintEl.textContent = '接口返回：' + (error.message || '请求失败');
+                            // 【买家友好】只记日志，不在界面显示平台/接口详情
+                            console.warn('[轮询异常] 详情', errInfo);
                         }
                         setStatus('检测网络中，继续等待...', 'warning');
                     }
