@@ -1049,7 +1049,6 @@
 
             let currentTtl = DEFAULT_TTL;
             let currentOid = null;
-            let currentSid = '';
             let currentPhone = null;
             let countdownTimer = null;
             let pollingTimer = null;
@@ -1358,8 +1357,7 @@
                 const url = new URL(API_BASE, location.origin);
                 url.searchParams.set('action', action);
                 url.searchParams.set('oid', currentOid);
-                // 【改动】订单没带项目ID时不再硬凑一个默认值，交给后端使用云端配置
-                if (currentSid) url.searchParams.set('sid', currentSid);
+                // 【安全】买家端不传 sid：项目ID由后端凭订单号查到，URL 里不暴露项目ID
                 Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
                 const resp = await fetch(url);
                 let data;
@@ -1722,10 +1720,8 @@
                     oid = params.get('oid');
                 }
 
-                const sid = params.get('sid');
-
                 if (!oid) return;
-                if (sid) currentSid = sid;
+                // 【安全】链接只带订单号，项目ID由后端凭 oid 查订单决定，前端不再从 URL 读取/传递 sid
                 currentOid = oid;
                 orderIdDisplay.textContent = '订单号: ' + oid;
                 
