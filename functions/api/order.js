@@ -143,8 +143,15 @@ export async function onRequest(context) {
     const apiCfg = await getConfig('__api_config__') || {};
     const apiUser = apiCfg.user || '';
     const apiPass = apiCfg.pass || '';
-    // 【改动】不再硬编码兜底项目ID：请求值 > 云端配置值 > 空（空则直接报错，避免静默走错误项目返回测试号）
-    const sidFromQuery = (url.searchParams.get('sid') || '').trim();
+
+    // 【安全】买家端接口一律忽略 URL 里的 sid，只用云端配置的项目ID。
+    // 订单链接只带订单号 oid，后端凭 oid 查订单即可知道该用哪个项目，URL 无需暴露项目ID；
+    // 同时防止买家手动拼 ?sid=xxx 篡改项目ID、借你的 token 取别人的号。
+    // 管理端接口（已 adminKey 鉴权）仍可用 ?sid= 指定项目，用于创建订单/试取号。
+    const USER_ACTIONS = ['status', 'getPhone', 'getSMS', 'release', 'getNotice'];
+    const isUserAction = USER_ACTIONS.includes(action);
+    // 【改动】不再硬编码兜底项目ID：云端配置值 > 空（空则直接报错，避免静默走错误项目返回测试号）
+    const sidFromQuery = isUserAction ? '' : (url.searchParams.get('sid') || '').trim();
     const sidFromConfig = String(apiCfg.sid || '').trim();
     const sid = sidFromQuery || sidFromConfig;
     const sidSource = sidFromQuery ? 'request' : (sidFromConfig ? 'cloud' : 'none');
@@ -429,7 +436,10 @@ export async function onRequest(context) {
       case 'saveApiConfig': {
         const newUser = url.searchParams.get('apiUser');
         const newPass = url.searchParams.get('apiPass');
-        const newSid  = url.searchParams.get('sid');
+        // 【改动】是否显式传了 sid 参数：显式传空也要能清空云端配置，避免旧值被顶回来清不掉
+        const sidProvided = url.searchParams.has('sid');
+        const newSidRaw = url.searchParams.get('sid');
+        const newSid = (newSidRaw == null ? '' : String(newSidRaw)).trim();
         const newAscription = url.searchParams.get('ascription') || '';
         const newParagraph = url.searchParams.get('paragraph') || '';
         const newExclude = url.searchParams.get('exclude') || '';
@@ -460,7 +470,8 @@ export async function onRequest(context) {
         const newConfig = {
           user: finalUser,
           pass: finalPass,
-          sid: newSid || existing.sid || '',
+          // 显式传了 sid 就采用（含空值，可清空）；完全没传才沿用旧值
+          sid: sidProvided ? newSid : (existing.sid || ''),
           ascription: newAscription,
           paragraph: newParagraph,
           exclude: newExclude,

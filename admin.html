@@ -1334,6 +1334,7 @@
 
                 async function createOrderAndGetLink(specifiedPhone = null) {
                     const oid = await createOrderOnly(specifiedPhone);
+                    // 链接只带订单号，不暴露项目ID；后端凭 oid 查订单即可取到正确项目
                     return location.origin + '/' + oid;
                 }
 
