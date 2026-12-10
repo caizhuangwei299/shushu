@@ -143,10 +143,6 @@
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
         }
         .btn-copy:hover { border-color: var(--primary); background: rgba(0,122,255,0.04); }
-        .btn-copy-notice {
-            background: rgba(52, 199, 89, 0.08); border: 1px solid var(--success); color: var(--success); 
-        }
-        .btn-copy-notice:hover { border-color: var(--success); background: rgba(52, 199, 89, 0.15); }
 
         /* ===== 列表 ===== */
         .ios-list {
@@ -323,16 +319,16 @@
             .nav-item .text { font-size: 10px; letter-spacing: 0; }
         }
 
-        /* ===== v3 · 舒适间距布局 + 功能卡片（覆盖上方旧紧凑规则） ===== */
-        .view { padding: 22px 16px 32px; }
-        .ios-card { padding: 20px 18px 22px; margin-bottom: 18px; border-radius: 20px; }
-        .ios-card-header { margin-bottom: 16px; }
-        .ios-card-title { font-size: 16px; }
-        .ios-card-title .emoji { font-size: 19px; }
-        .form-group { margin-bottom: 16px; }
-        .form-group label { font-size: 13px; margin-bottom: 7px; }
+        /* ===== v3 · 紧凑间距布局 + 功能卡片（覆盖上方旧紧凑规则） ===== */
+        .view { padding: 14px 12px 18px; }
+        .ios-card { padding: 13px 14px 15px; margin-bottom: 11px; border-radius: 16px; }
+        .ios-card-header { margin-bottom: 10px; }
+        .ios-card-title { font-size: 15px; }
+        .ios-card-title .emoji { font-size: 17px; }
+        .form-group { margin-bottom: 11px; }
+        .form-group label { font-size: 12px; margin-bottom: 5px; }
         .form-group input, .form-group select, .form-group textarea {
-            width: 100%; padding: 12px 14px; font-size: 14px; border-radius: 12px;
+            width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 10px;
             background: var(--input-bg); border: 1px solid var(--separator);
             color: var(--text-primary); outline: none; transition: all var(--transition); font-family: var(--font);
         }
@@ -340,49 +336,49 @@
             border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,122,255,0.12); background: #fff;
         }
         .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-quaternary); }
-        .form-grid-2 { gap: 14px; }
-        .btn { min-height: 44px; padding: 11px 18px; font-size: 14px; }
-        .btn-sm { min-height: 30px; padding: 5px 12px; font-size: 12px; }
-        .btn-ghost { min-height: 34px; }
-        .btn-copy { padding: 10px 14px; font-size: 13px; }
-        .batch-row { gap: 12px; }
-        .batch-row .btn { min-height: 44px; }
-        .alert { padding: 11px 14px; font-size: 13px; margin-top: 12px; }
-        .search-box { margin-bottom: 18px; padding: 11px 16px; }
-        .stats-bar { gap: 12px; margin-bottom: 18px; }
-        .stat-item { padding: 14px 14px; }
-        .stat-item .num { font-size: 21px; }
-        .record-list { gap: 12px; }
-        .record-item { padding: 16px 16px; gap: 10px; border-radius: var(--radius-sm); }
-        .record-item .phone { font-size: 16px; }
-        .ios-list { margin-top: 12px; }
-        .ios-list-item { padding: 11px 14px; }
-        .order-link-box { padding: 12px 14px; margin: 12px 0 10px; font-size: 13px; line-height: 1.7; }
-        .pagination { margin-top: 22px; padding-top: 18px; }
-        .btn-page { min-height: 42px; padding: 10px 18px; }
-        .empty-state { padding: 46px 0; }
-        .config-collapse { margin-top: 16px; }
+        .form-grid-2 { gap: 11px; }
+        .btn { min-height: 38px; padding: 9px 16px; font-size: 13px; }
+        .btn-sm { min-height: 27px; padding: 4px 11px; font-size: 11.5px; }
+        .btn-ghost { min-height: 32px; }
+        .btn-copy { padding: 8px 12px; font-size: 12.5px; }
+        .batch-row { gap: 10px; }
+        .batch-row .btn { min-height: 38px; }
+        .alert { padding: 9px 12px; font-size: 12.5px; margin-top: 10px; }
+        .search-box { margin-bottom: 14px; padding: 9px 14px; }
+        .stats-bar { gap: 10px; margin-bottom: 14px; }
+        .stat-item { padding: 11px 12px; }
+        .stat-item .num { font-size: 19px; }
+        .record-list { gap: 10px; }
+        .record-item { padding: 12px 14px; gap: 8px; border-radius: var(--radius-sm); }
+        .record-item .phone { font-size: 14.5px; }
+        .ios-list { margin-top: 10px; }
+        .ios-list-item { padding: 9px 12px; }
+        .order-link-box { padding: 9px 12px; margin: 9px 0 8px; font-size: 12px; line-height: 1.6; }
+        .pagination { margin-top: 16px; padding-top: 14px; }
+        .btn-page { min-height: 36px; padding: 8px 15px; }
+        .empty-state { padding: 34px 0; }
+        .config-collapse { margin-top: 12px; }
 
         /* --- 间距/文案辅助类（供内联改造后使用） --- */
-        .gap-top { margin-top: 18px; }
-        .copy-hint { font-size: 12.5px; color: var(--text-tertiary); margin: 12px 0 7px; }
+        .gap-top { margin-top: 14px; }
+        .copy-hint { font-size: 12px; color: var(--text-tertiary); margin: 10px 0 6px; }
 
         /* 标题行：标签在左、补充说明在右，省掉一整行高度 */
-        .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+        .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
         .label-row label { margin-bottom: 0; flex-shrink: 0; }
         .label-row .hint-inline {
             flex: 1; min-width: 0; text-align: right;
-            font-size: 11.5px; color: var(--text-quaternary);
+            font-size: 11px; color: var(--text-quaternary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         /* 字段标签后的灰色小字说明（如「手机号 · 拉黑号码」） */
-        .label-sub { font-size: 11px; color: var(--text-quaternary); font-weight: 400; }
+        .label-sub { font-size: 10.5px; color: var(--text-quaternary); font-weight: 400; }
 
         /* 始终两列的小并排容器（号码倒计时 + 多次接码），不随 form-grid-2 降级 */
-        .grid-2-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+        .grid-2-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
         .grid-2-inline .batch-row { gap: 6px; }
-        .grid-2-inline .batch-row .btn { min-width: 0; padding: 8px 8px; font-size: 12px; }
+        .grid-2-inline .batch-row .btn { min-width: 0; padding: 7px 7px; font-size: 11.5px; }
 
         /* --- 公告卡片辅助样式（沿用 ios-card 原生主题） --- */
         .notice-status { font-size: 12px; color: var(--text-tertiary); font-weight: 400; }
@@ -560,8 +556,7 @@
                     <div data-page-node-id="cBjr9FfjqVlT0TBNH1HknV" class="copy-hint">复制链接发送给买家：</div>
                     <div data-page-node-id="IEMqkme8tlGGJVvptzjYBb" class="order-link-box" id="orderLinkText"></div>
                     <div data-page-node-id="oEBqMWBlcjT07xZnkPkbNk" style="display:flex;gap:8px;margin-top:8px">
-                        <button data-page-node-id="uKVv6lPXncKDzfufXGFp5K" class="btn-copy" onclick="copyText('orderLinkText')" style="flex:1">📋 复制纯链接</button>
-                        <button data-page-node-id="Ay1O7hyvHmWkFYkF5uk9eD" class="btn-copy btn-copy-notice" onclick="copyWithNotice()" style="flex:1">📋 临时复制(带提示)</button>
+                        <button data-page-node-id="uKVv6lPXncKDzfufXGFp5K" class="btn-copy" onclick="copyText('orderLinkText')" style="flex:1">📋 复制链接</button>
                     </div>
                 </div>
                 <div data-page-node-id="Hb9dUu7YbQ0YhWv7KpE1mZ" id="apiErrorBox" class="hidden" style="margin-top:10px;">
@@ -703,7 +698,6 @@
 
             const API_BASE = '/api/order';
             const PAGE_SIZE = 20;
-            const NOTICE_TEXT = '\n\n【首次使用请查看取号网址的完整教程】\n【迅游客户端必须带口令兑换入口，口令要全部兑换并且全部激活，囤货不售后】\n注意：工作室/批量登录的用户验证图片过不去的自己换ip解决，我不提供帮助，不因为这个原因退款！';
 
             const toastEl = document.getElementById('toast');
 
@@ -1327,15 +1321,6 @@
                     const text = el.getAttribute('data-text') || el.textContent.trim(); 
                     if (!text) { showToast('⚠️ 没有可复制的内容'); return; }
                     doCopy(text);
-                };
-
-                // 新增：带提示的复制函数（单条/批量通用）
-                window.copyWithNotice = function() {
-                    const el = document.getElementById('orderLinkText');
-                    if (!el) return;
-                    const text = el.getAttribute('data-text') || el.textContent.trim(); 
-                    if (!text) { showToast('⚠️ 没有可复制的内容'); return; }
-                    doCopy(text + NOTICE_TEXT, '📋 链接及提示已复制');
                 };
 
                 window.renderActiveOrders = function(orders) {
