@@ -1352,6 +1352,7 @@
                 try {
                     data = await resp.json();
                 } catch (e) {
+                    console.error('[API] 接口返回的不是 JSON（HTTP ' + resp.status + '），通常是 functions/ 未部署或路由没命中', e);
                     const err = new Error(`云端返回了非 JSON 内容（HTTP ${resp.status}）`);
                     err.status = resp.status;
                     err.data = { debug: { httpStatus: resp.status, note: '接口返回内容不是 JSON，请检查部署/路由' } };

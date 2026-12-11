@@ -835,14 +835,43 @@
                 toastTimer = setTimeout(() => { toastEl.classList.remove('show'); }, duration);
             }
 
+            // 统一解析接口响应：拿到 HTML（functions 未部署/路由没命中时 Pages 会回落到网页）
+            // 时给出可读原因，避免出现 "Unexpected token '<'" 这种无从下手的报错
+            async function readJson(resp) {
+                let text = '';
+                try { text = await resp.text(); } catch (e) { text = ''; }
+                const ct = (resp.headers.get('content-type') || '').toLowerCase();
+                if (ct.indexOf('html') !== -1 || /^\s*</.test(text)) {
+                    const err = new Error('后端接口没有生效（返回的是网页，不是数据）：请确认 Cloudflare 部署里包含 functions/api/order.js');
+                    err.isHtmlResponse = true;
+                    err.httpStatus = resp.status;
+                    throw err;
+                }
+                let parsed = null;
+                let parseOk = true;
+                try { parsed = text ? JSON.parse(text) : {}; } catch (e) { parseOk = false; }
+                if (!resp.ok) {
+                    const serverMsg = (parseOk && parsed && (parsed.error || parsed.message)) || '';
+                    const err = new Error(serverMsg || ('接口返回 HTTP ' + resp.status));
+                    err.httpStatus = resp.status;
+                    err.data = parsed;
+                    throw err;
+                }
+                if (!parseOk) {
+                    const err = new Error('接口返回内容无法解析（HTTP ' + resp.status + '）');
+                    err.httpStatus = resp.status;
+                    throw err;
+                }
+                return parsed || {};
+            }
+
             async function fetchWithTimeout(url, timeout = 5000) {
                 const controller = new AbortController();
                 const id = setTimeout(() => controller.abort(), timeout);
                 try {
                     const response = await fetch(url, { signal: controller.signal });
                     clearTimeout(id);
-                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                    return await response.json();
+                    return await readJson(response);
                 } catch (error) {
                     clearTimeout(id);
                     throw error;
@@ -1230,7 +1259,7 @@
                         customNotice: cfg.customNotice || ''
                     });
                     const resp = await fetch(`${API_BASE}?${qs.toString()}`);
-                    const data = await resp.json();
+                    const data = await readJson(resp);
                     if (!data.success) throw new Error(data.error || '未知错误');
                     localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
                     cloudCfg = Object.assign({}, cfg);
@@ -1379,7 +1408,7 @@
                     const resp = await fetch(apiUrl);
                     let data;
                     try {
-                        data = await resp.json();
+                        data = await readJson(resp);
                     } catch (e) {
                         const err = new Error(`创建订单失败：云端返回了非 JSON 内容（HTTP ${resp.status}）`);
                         err.debug = { request: maskDebugUrl(apiUrl), httpStatus: resp.status, body: await resp.text().catch(() => '') };
@@ -1471,7 +1500,7 @@
                     const curCfg = getStoredConfig(); const resultDiv = document.getElementById('lockResult');
                     try {
                         const resp = await fetch(`${API_BASE}?action=lockOrder&oid=${encodeURIComponent(oidToLock)}&sid=${curCfg.sid}`);
-                        const data = await resp.json(); resultDiv.classList.remove('hidden');
+                        const data = await readJson(resp); resultDiv.classList.remove('hidden');
                         if (data.success) {
                             resultDiv.textContent = '✅ 该链接已被释放'; resultDiv.className = 'alert alert-success'; showToast('✅ 已释放订单 ' + oidToLock);
                             // 从输入框发起释放时，成功后自动清空订单号，方便连续释放
@@ -1497,7 +1526,7 @@
                     if (btnEl) { btnEl.disabled = true; btnEl.textContent = '拉黑中…'; }
                     try {
                         const resp = await fetch(`${API_BASE}?action=blockPhone&phone=${encodeURIComponent(phone)}`);
-                        const data = await resp.json();
+                        const data = await readJson(resp);
                         if (data.success) {
                             showToast('✅ 已拉黑 ' + phone);
                             if (btnEl) { btnEl.textContent = '已拉黑'; }
@@ -1702,7 +1731,7 @@
                     if (!confirm('确定释放所有已获取手机号的订单吗？此操作不可撤销！')) return;
                     try {
                         const resp = await fetch(`${API_BASE}?action=releaseAllOrders`);
-                        const data = await resp.json();
+                        const data = await readJson(resp);
                         if (data.success) {
                             showToast('✅ 已全部释放'); window.recordLoaded = false; window.loadActiveOrders(true);
                             if (document.getElementById('tab-record').classList.contains('active')) { window.loadRecords(); }
@@ -1837,7 +1866,7 @@
                     const curCfg = getStoredConfig();
                     try {
                         const resp = await fetch(`${API_BASE}?action=lockOrder&oid=${encodeURIComponent(oid)}&sid=${encodeURIComponent(curCfg.sid)}`);
-                        const data = await resp.json();
+                        const data = await readJson(resp);
                         if (data.success) {
                             window.batchItems = window.batchItems.filter(i => i.oid !== oid);
                             window.renderBatchList(true);
@@ -1880,7 +1909,7 @@
                     const curCfg = getStoredConfig();
                     const url = `${API_BASE}?action=getPhone&oid=${encodeURIComponent(oid)}&sid=${encodeURIComponent(curCfg.sid)}`;
                     const resp = await fetch(url);
-                    const data = await resp.json();
+                    const data = await readJson(resp);
                     if (!resp.ok || data.error) {
                         throw new Error(data.error || '取号失败');
                     }
@@ -1897,7 +1926,7 @@
                     const curCfg = getStoredConfig();
                     const statusUrl = `${API_BASE}?action=status&oid=${encodeURIComponent(oid)}&sid=${encodeURIComponent(curCfg.sid)}`;
                     const statusResp = await fetch(statusUrl);
-                    const statusData = await statusResp.json();
+                    const statusData = await readJson(statusResp);
 
                     if (!statusResp.ok || statusData.error) {
                         throw new Error(statusData.error || '查询状态失败');
@@ -1911,7 +1940,7 @@
                     if (statusData.status === 'active') {
                         const smsUrl = `${API_BASE}?action=getSMS&oid=${encodeURIComponent(oid)}&sid=${encodeURIComponent(curCfg.sid)}`;
                         const smsResp = await fetch(smsUrl);
-                        const sms = await smsResp.json();
+                        const sms = await readJson(smsResp);
                         if (smsResp.ok && sms.status === 'done' && sms.code) {
                             return { status: 'done', phone: sms.phone || statusData.phone, code: sms.code };
                         }
