@@ -186,7 +186,7 @@ export async function onRequest(context) {
     }
     function platformDebug(extra) {
       return Object.assign({
-        sidSource,
+        sidSource,
         server: 'api.haozhuma.com'
       }, extra || {});
     }
@@ -543,14 +543,15 @@ export async function onRequest(context) {
         const cursorStr = url.searchParams.get('cursor') || null;
         const limit = Math.min(parseInt(url.searchParams.get('limit')) || 100, 200);
 
-        // 游标格式：`createdAt:oid`（复合游标，避免同一毫秒内翻页丢数据）
+        // 【改动】按「接码完成时间」(done_time) 排序，而非订单创建时间；done_time 为空时回退 created_at
+        // 游标格式：`doneTime:oid`（复合游标，避免同一毫秒内翻页丢数据）
         let cursor = null;
         if (cursorStr) {
           const idx = cursorStr.indexOf(':');
           if (idx > 0) {
-            const createdAt = Number(cursorStr.slice(0, idx));
+            const doneTime = Number(cursorStr.slice(0, idx));
             const cursorOid = cursorStr.slice(idx + 1);
-            if (Number.isFinite(createdAt) && cursorOid) cursor = { createdAt, oid: cursorOid };
+            if (Number.isFinite(doneTime) && cursorOid) cursor = { doneTime, oid: cursorOid };
           }
         }
 
@@ -558,10 +559,10 @@ export async function onRequest(context) {
                    FROM orders WHERE status = 'done'`;
         const params = [];
         if (cursor) {
-          sql += ' AND (created_at < ? OR (created_at = ? AND oid < ?))';
-          params.push(cursor.createdAt, cursor.createdAt, cursor.oid);
+          sql += ' AND (COALESCE(done_time, created_at) < ? OR (COALESCE(done_time, created_at) = ? AND oid < ?))';
+          params.push(cursor.doneTime, cursor.doneTime, cursor.oid);
         }
-        sql += ' ORDER BY created_at DESC, oid DESC LIMIT ?';
+        sql += ' ORDER BY COALESCE(done_time, created_at) DESC, oid DESC LIMIT ?';
         params.push(limit);
 
         const { results } = await DB.prepare(sql).bind(...params).all();
@@ -591,7 +592,7 @@ export async function onRequest(context) {
 
         const last = orders[orders.length - 1];
         const hasMore = orders.length === limit;
-        const nextCursor = hasMore && last ? `${last.createdAt}:${last.oid}` : null;
+        const nextCursor = hasMore && last ? `${last.doneTime || last.createdAt}:${last.oid}` : null;
 
         return jsonResponse({
           orders,
