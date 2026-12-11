@@ -239,9 +239,43 @@
         .page-info strong { color: var(--primary); font-weight: 700; font-size: 15px; }
         .hint-text { font-size: 12.5px; color: var(--text-quaternary); text-align: center; margin-top: 10px; line-height: 1.6; }
 
-        /* ===== 折叠面板 ===== */
-        .config-collapse { overflow: hidden; transition: max-height 0.4s ease, margin-top 0.4s ease; max-height: 1000px; margin-top: 12px; }
-        .config-collapse.hidden-content { max-height: 0; margin-top: 0; visibility: hidden; pointer-events: none; }
+        /* ===== 折叠面板（iOS 风格：走真实高度 + 减速缓动 + 轻微上移淡入） ===== */
+        .config-collapse {
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transform: translateY(-8px);
+            margin-top: 0;
+            pointer-events: none;
+            transition:
+                max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.22s ease,
+                transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                margin-top 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .config-collapse.is-open {
+            opacity: 1;
+            transform: translateY(0);
+            margin-top: 12px;
+            pointer-events: auto;
+        }
+        /* 标题行右侧指示：箭头平滑旋转 + 文案切换 */
+        .config-toggle {
+            display: inline-flex; align-items: center; gap: 5px;
+            color: var(--text-tertiary); font-size: 13px; font-weight: 600;
+            transition: color 0.24s ease;
+        }
+        .config-toggle .chev {
+            display: inline-block; font-size: 10px; line-height: 1;
+            transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: rotate(0deg);
+        }
+        .config-toggle.is-open .chev { transform: rotate(180deg); }
+        /* 收起时卡片底部内边距同步收窄，避免高度突变（仅移动端有差异） */
+        #baseConfigCard { transition: box-shadow var(--transition), padding-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+        /* 标题行按压反馈 */
+        #baseConfigCard > .ios-card-header { transition: transform 0.16s ease; }
+        #baseConfigCard > .ios-card-header:active { transform: scale(0.985); }
 
         /* ===== 批量接码 ===== */
         .batch-phone-list {
@@ -381,7 +415,7 @@
         .pagination { margin-top: 16px; padding-top: 14px; }
         .btn-page { min-height: 36px; padding: 8px 15px; }
         .empty-state { padding: 34px 0; }
-        .config-collapse { margin-top: 12px; }
+        .config-collapse.is-open { margin-top: 12px; }
 
         /* --- 间距/文案辅助类（供内联改造后使用） --- */
         .gap-top { margin-top: 14px; }
@@ -475,7 +509,7 @@
             .notice-toolbar { margin-top: 8px; }
             .notice-preview-wrap { margin: 12px 0; }
             .notice-preview-box { padding: 9px 11px 9px 30px; font-size: 12.5px; min-height: 38px; }
-            .config-collapse { margin-top: 12px; }
+            .config-collapse.is-open { margin-top: 12px; }
         }
 
         /* 单列时不要再叠加横向 gap，避免行距过大 */
@@ -519,9 +553,9 @@
             <div data-page-node-id="lAQ1xyy4BowPXRqIXLUiPg" id="baseConfigCard" class="ios-card is-collapsed">
                 <div class="ios-card-header" style="cursor: pointer; margin-bottom: 0;" onclick="toggleBaseConfig()">
                     <span class="ios-card-title"><span class="emoji">⚙️</span> 基础配置</span>
-                    <span id="baseConfigToggleIcon" style="color: var(--text-tertiary); font-size: 13px; font-weight: 600;">▼ 展开</span>
+                    <span id="baseConfigToggleIcon" class="config-toggle"><span class="chev">▾</span><span class="toggle-label">展开</span></span>
                 </div>
-                <div data-page-node-id="5sNXZI5X6ZEe0LgMzeZqWH" id="baseConfigContent" class="config-collapse hidden-content">
+                <div data-page-node-id="5sNXZI5X6ZEe0LgMzeZqWH" id="baseConfigContent" class="config-collapse">
                     <div data-page-node-id="D3xpRl2ajAl8qYUADiDT9x" class="form-grid-2">
                         <div data-page-node-id="2Dy20UqH852EKaQy0ZAIVg" class="form-group"><label data-page-node-id="vHI0SuHj8Gv2nBbmf0yqR8">项目 ID</label><input data-page-node-id="S2iCRzd90jZ4OGHhbTfbTp" type="text" id="configSid" inputmode="numeric" placeholder="豪猪后台项目列表里的数字，如 24555"><div id="sidSyncHint" style="margin-top:4px;font-size:11px;line-height:1.4;color:var(--text-tertiary);">正在读取云端配置…</div></div>
                         <div data-page-node-id="ECeEP3ucg27gnc8iN0sfJ5" class="form-group"><label data-page-node-id="TdYSCJwSTXMOq8Kfb6VmUP">号码类型 (ascription)</label>
@@ -842,17 +876,75 @@
                 }
             };
 
+            // ===== iOS 风格折叠：按真实高度做动画，缓动带减速尾（不靠 max-height 猜值） =====
+            const COLLAPSE_DURATION = 420;
+
+            function animateCollapse(content, open) {
+                if (!content) return;
+                if (content.__collapseTimer) {
+                    clearTimeout(content.__collapseTimer);
+                    content.__collapseTimer = null;
+                }
+                const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                // 当前可见高度：连续点击时从"正在展开/收起的位置"接着走，不会跳一下
+                const startH = content.getBoundingClientRect().height;
+
+                content.style.transition = 'none';
+
+                if (open) {
+                    content.classList.add('is-open');
+                    content.style.maxHeight = (startH > 0 ? startH : 0) + 'px';
+                    void content.offsetHeight;   // 强制回流，锁定起点
+                    content.style.transition = '';
+                    if (reduceMotion) {
+                        content.style.maxHeight = 'none';
+                        void content.offsetHeight;
+                        content.style.transition = '';
+                    } else {
+                        content.style.maxHeight = (content.scrollHeight + 2) + 'px';
+                        content.__collapseTimer = setTimeout(() => {
+                            // 展开结束后放开高度限制，内部动态内容（云端提示/检测结果）不会被裁切
+                            content.style.transition = 'none';
+                            content.style.maxHeight = 'none';
+                            void content.offsetHeight;
+                            content.style.transition = '';
+                            content.__collapseTimer = null;
+                        }, COLLAPSE_DURATION + 70);
+                    }
+                } else {
+                    content.style.maxHeight = startH + 'px';
+                    void content.offsetHeight;
+                    content.style.transition = '';
+                    content.classList.remove('is-open');
+                    content.style.maxHeight = '0px';
+                    if (reduceMotion) {
+                        content.style.transition = '';
+                    } else {
+                        content.__collapseTimer = setTimeout(() => {
+                            content.style.maxHeight = '0px';
+                            content.style.transition = '';
+                            content.__collapseTimer = null;
+                        }, COLLAPSE_DURATION + 70);
+                    }
+                }
+            }
+
             window.toggleBaseConfig = function() {
                 const content = document.getElementById('baseConfigContent');
                 const icon = document.getElementById('baseConfigToggleIcon');
                 const card = document.getElementById('baseConfigCard');
-                if (content.classList.contains('hidden-content')) {
-                    content.classList.remove('hidden-content'); icon.textContent = '▲ 收起';
-                    if (card) card.classList.remove('is-collapsed');
-                } else {
-                    content.classList.add('hidden-content'); icon.textContent = '▼ 展开';
-                    if (card) card.classList.add('is-collapsed');
+                if (!content) return;
+
+                const willOpen = !content.classList.contains('is-open');
+
+                if (icon) {
+                    icon.classList.toggle('is-open', willOpen);
+                    const label = icon.querySelector('.toggle-label');
+                    if (label) label.textContent = willOpen ? '收起' : '展开';
                 }
+                if (card) card.classList.toggle('is-collapsed', !willOpen);
+
+                animateCollapse(content, willOpen);
             };
 
             // ===== 密码锁屏 =====
@@ -1334,7 +1426,6 @@
 
                 async function createOrderAndGetLink(specifiedPhone = null) {
                     const oid = await createOrderOnly(specifiedPhone);
-                    // 链接只带订单号，不暴露项目ID；后端凭 oid 查订单即可取到正确项目
                     return location.origin + '/' + oid;
                 }
 
