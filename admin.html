@@ -526,8 +526,8 @@
     <div id="loginOverlay" class="login-overlay">
         <div class="login-box">
             <div class="login-title">🔒 管理面板</div>
-            <div class="login-sub">请输入访问密码</div>
-            <input type="password" id="loginPassword" class="login-input" placeholder="访问密码" autocomplete="off">
+            <div class="login-sub">请输入访问密码（也可直接输入管理密钥）</div>
+            <input type="password" id="loginPassword" class="login-input" placeholder="访问密码 / 管理密钥" autocomplete="off">
             <div id="loginError" class="login-error hidden">密码错误，请重试</div>
             <button class="btn btn-primary btn-block" id="loginBtn" style="margin-top:14px;">进入</button>
         </div>
@@ -725,9 +725,10 @@
                 <div class="form-group">
                     <label>管理密钥 (adminKey)</label>
                     <input type="password" id="adminKeyInput" placeholder="与云端环境变量 ADMIN_KEY 保持一致">
-                    <div id="adminKeyHint" style="margin-top:5px;font-size:11px;line-height:1.5;color:var(--text-tertiary);">此密钥用于调用后台管理接口，需与 Cloudflare 环境变量 ADMIN_KEY 相同。只保存在本机浏览器。</div>
+                    <div id="adminKeyHint" style="margin-top:5px;font-size:11px;line-height:1.5;color:var(--text-tertiary);">换设备时只需填这一项：账号、密码、项目ID、对接码会自动从云端取回。密钥只保存在本机浏览器。</div>
                 </div>
-                <button class="btn btn-primary btn-block" onclick="saveAdminKey()">保存管理密钥</button>
+                <button class="btn btn-primary btn-block" onclick="saveAdminKey()">保存并恢复云端配置</button>
+                <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="restoreConfigFromCloud()">🔄 从云端恢复全部配置</button>
                 <div id="adminKeyResult" class="hidden alert alert-success">✅ 管理密钥已保存</div>
             </div>
 
@@ -811,15 +812,49 @@
 
             const toastEl = document.getElementById('toast');
 
-            // 管理密钥：保存到本地 + 回显
-            window.saveAdminKey = function() {
+            // 管理密钥：保存到本地 + 立即从云端把账号/密码/项目ID/对接码全部取回
+            window.saveAdminKey = async function() {
                 const val = (document.getElementById('adminKeyInput').value || '').trim();
                 if (!val) { showToast('⚠️ 请输入管理密钥'); return; }
                 setAdminKey(val);
                 const result = document.getElementById('adminKeyResult');
                 result.classList.remove('hidden');
                 setTimeout(() => result.classList.add('hidden'), 3000);
-                showToast('✅ 管理密钥已保存');
+                if (typeof window.reloadCloudConfig !== 'function') {
+                    showToast('✅ 管理密钥已保存（页面初始化后再刷新即可恢复配置）', 2600);
+                    return;
+                }
+                showToast('⏳ 密钥已保存，正在从云端恢复配置…', 1800);
+                try {
+                    const cfg = await window.reloadCloudConfig({ reveal: true });
+                    if (cfg && (cfg.apiUser || cfg.sid)) {
+                        showToast('✅ 已恢复云端配置：账号 ' + (cfg.apiUser || '未配置') + ' · 项目ID ' + (cfg.sid || '未配置'), 3000);
+                    } else {
+                        showToast('✅ 密钥已保存；云端还没有配置，请填写后保存', 2800);
+                    }
+                } catch (e) {
+                    showToast('⚠️ 密钥已保存，但读取配置失败：' + ((e && e.message) || e), 3200);
+                }
+            };
+
+            // 一键从云端恢复全部配置（含 API 密码）
+            window.restoreConfigFromCloud = async function() {
+                const inputVal = (document.getElementById('adminKeyInput').value || '').trim();
+                const key = inputVal || getAdminKey();
+                if (!key) { showToast('⚠️ 请先填写管理密钥'); return; }
+                setAdminKey(key);
+                if (typeof window.reloadCloudConfig !== 'function') {
+                    showToast('⚠️ 页面尚未初始化，请刷新后重试'); return;
+                }
+                showToast('⏳ 正在从云端恢复配置…', 1800);
+                try {
+                    const cfg = await window.reloadCloudConfig({ reveal: true });
+                    showToast('✅ 已恢复：账号 ' + (cfg.apiUser || '未配置') +
+                              ' · 项目ID ' + (cfg.sid || '未配置') +
+                              ' · 对接码 ' + (cfg.uid || '未配置'), 3400);
+                } catch (e) {
+                    showToast('⚠️ 恢复失败：' + ((e && e.message) || e), 3400);
+                }
             };
             (function initAdminKeyInput() {
                 const input = document.getElementById('adminKeyInput');
@@ -994,13 +1029,49 @@
 
             function tryLogin() {
                 const val = loginPassword.value.trim();
+                if (!val) {
+                    loginError.textContent = '请输入访问密码或管理密钥';
+                    loginError.classList.remove('hidden');
+                    loginPassword.focus();
+                    return;
+                }
                 if (val === ADMIN_PASSWORD) {
                     loginError.classList.add('hidden');
                     enterAdmin();
-                } else {
+                    return;
+                }
+                // 也接受管理密钥：换设备时只输这一项就能进后台，并自动把云端配置拉回来
+                tryAdminKeyLogin(val);
+            }
+
+            async function tryAdminKeyLogin(key) {
+                const oldText = loginBtn.textContent;
+                loginBtn.disabled = true;
+                loginBtn.textContent = '验证中…';
+                try {
+                    // 走原生 fetch，避免本地可能残留的旧 adminKey 干扰
+                    const resp = await _nativeFetch(API_BASE + '?action=getApiConfig&adminKey=' + encodeURIComponent(key));
+                    const data = await readJson(resp);
+                    if (!data || data.success !== true) throw new Error('密钥无效');
+                    setAdminKey(key);
+                    const keyInput = document.getElementById('adminKeyInput');
+                    if (keyInput) keyInput.value = key;
+                    loginError.classList.add('hidden');
+                    enterAdmin();
+                    showToast('✅ 已通过管理密钥登录', 2400);
+                    setTimeout(function () {
+                        if (typeof window.reloadCloudConfig === 'function') {
+                            window.reloadCloudConfig({ reveal: true }).catch(function () {});
+                        }
+                    }, 500);
+                } catch (e) {
+                    loginError.textContent = '密码不正确，或管理密钥无效';
                     loginError.classList.remove('hidden');
                     loginPassword.value = '';
                     loginPassword.focus();
+                } finally {
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = oldText;
                 }
             }
 
@@ -1049,7 +1120,7 @@
                     if (!el) return;
                     el.style.cursor = 'pointer';
                     el.title = '点击重新读取云端配置';
-                    el.onclick = function () { cloudCfg = null; cloudCfgError = null; updateSidSyncHint(); loadConfigFromServer(); };
+                    el.onclick = function () { cloudCfg = null; cloudCfgError = null; updateSidSyncHint(); loadConfigFromServer({ reveal: !!getAdminKey() }).catch(function(){}); };
                     if (cloudCfg && String(cloudCfg.sid || '').trim()) {
                         el.style.color = 'var(--success, #12805c)';
                         el.textContent = `✅ 云端项目 ID：${cloudCfg.sid}（创建订单以此为准）`;
@@ -1057,8 +1128,11 @@
                         el.style.color = 'var(--danger, #c0392b)';
                         el.textContent = '⚠️ 云端尚未配置项目 ID，保存后才能创建订单';
                     } else if (cloudCfgError) {
+                        const needKey = /adminKey|无权限|403/i.test(cloudCfgError);
                         el.style.color = 'var(--danger, #c0392b)';
-                        el.textContent = '⚠️ 云端配置读取失败：' + cloudCfgError;
+                        el.textContent = needKey
+                            ? '⚠️ 未填写管理密钥：到「我的」填写密钥后，账号/密码/项目ID 会自动从云端恢复'
+                            : '⚠️ 云端配置读取失败：' + cloudCfgError;
                     } else {
                         el.style.color = 'var(--text-tertiary)';
                         el.textContent = '正在读取云端配置…';
@@ -1203,14 +1277,16 @@
                 const noticeInput = document.getElementById('configCustomNotice');
                 if (noticeInput) noticeInput.addEventListener('input', updateNoticeUI);
 
-                async function loadConfigFromServer() {
+                async function loadConfigFromServer(opts) {
+                    const reveal = !!(opts && opts.reveal);
                     try {
-                        const data = await fetchWithTimeout(`${API_BASE}?action=getApiConfig`, 8000);
+                        const data = await fetchWithTimeout(`${API_BASE}?action=getApiConfig` + (reveal ? '&reveal=1' : ''), 8000);
                         if (!data || data.success !== true) throw new Error('云端返回异常');
+                        const localPass = getStoredConfig().apiPass || '';
                         const cfg = {
                             apiUser:    data.apiUser || '',
-                            // 【安全】后端不再返回明文密码；保留本地已存的密码，没有则留空（保存时才需重填）
-                            apiPass:    getStoredConfig().apiPass || '',
+                            // reveal=1 时用云端明文密码覆盖本机缓存；未 reveal 时沿用本机已保存的密码
+                            apiPass:    (typeof data.apiPass === 'string' && data.apiPass) ? data.apiPass : localPass,
                             sid:        data.sid || '',
                             ascription: data.ascription || '',
                             paragraph:  data.paragraph || '',
@@ -1224,14 +1300,20 @@
                         localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
                         applyConfigToForm(cfg);
                         updateSidSyncHint();
-                        console.log('[config] 已从云端同步配置，项目ID=', cfg.sid || '(空)');
+                        console.log('[config] 已从云端同步配置，项目ID=', cfg.sid || '(空)', '| 密码来源=', reveal ? 'cloud' : 'local');
+                        return cfg;
                     } catch (e) {
                         cloudCfgError = (e && e.message) || String(e);
                         console.warn('拉取云端配置失败:', e);
                         updateSidSyncHint();
+                        throw e;
                     }
                 }
-                loadConfigFromServer();
+                // 暴露给「管理密钥 / 一键恢复」按钮使用
+                window.reloadCloudConfig = loadConfigFromServer;
+
+                // 首次进入：已有管理密钥就直接向云端要完整配置（多设备之间永远以云端为准，避免本地旧密码把云端覆盖掉）
+                loadConfigFromServer({ reveal: !!getAdminKey() }).catch(function () {});
 
                 // 创建订单前必须拿到云端配置：不拿本地缓存、更不用任何默认项目ID兜底
                 async function ensureCloudConfig() {
@@ -1455,6 +1537,7 @@
 
                 async function createOrderAndGetLink(specifiedPhone = null) {
                     const oid = await createOrderOnly(specifiedPhone);
+                    // 链接只带订单号，不暴露项目ID；后端凭 oid 查订单即可取到正确项目
                     return location.origin + '/' + oid;
                 }
 
@@ -1515,6 +1598,12 @@
                         }
                         setTimeout(() => resultDiv.classList.add('hidden'), 3000);
                     } catch (e) { showToast('⚠️ 请求失败：' + e.message); }
+                };
+
+                // 记录列表里点「释放」：先确认，再复用 lockOrder 的请求与刷新逻辑
+                window.releaseRecord = function(oid) {
+                    if (!confirm('确定释放该链接吗？释放后买家无法继续用同号码接码，历史验证码会保留。')) return;
+                    window.lockOrder(oid);
                 };
 
                 /* ---------- 拉黑号码 ---------- */
@@ -1650,6 +1739,10 @@
                         const blockBtn = realPhone
                             ? `<button class="btn btn-secondary btn-sm" onclick="blockPhone('${realPhone}', this)" style="padding:3px 9px;font-size:10.5px;min-height:22px;">拉黑</button>`
                             : '';
+                        // 【新增】已完成/进行中的订单可直接从记录里释放（多次接码链接首次接码后状态是 done，需要能随时收回）
+                        const releaseBtnRec = (record.status === 'done' || record.status === 'active')
+                            ? `<button class="btn btn-danger btn-sm" onclick="releaseRecord('${record.oid}')" style="padding:3px 9px;font-size:10.5px;min-height:22px;margin-left:6px;">释放</button>`
+                            : '';
                         
                         let timeStr = '';
                         if (record.status === 'done' && record.doneTime) {
@@ -1667,7 +1760,7 @@
                                     <span>状态：<span class="badge ${statusInfo.class}">${statusInfo.text}</span></span>
                                     <span>${codeHtml}</span>
                                 </div>
-                                <div class="row-3">${timeStr ? `${timeStr}${blockBtn ? ` · ` : ''}` : ''}${blockBtn}</div>
+                                <div class="row-3">${timeStr ? `${timeStr}${(blockBtn || releaseBtnRec) ? ` · ` : ''}` : ''}${blockBtn}${releaseBtnRec}</div>
                             </div>`;
                     }).join('');
                 }

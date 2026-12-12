@@ -403,12 +403,19 @@ export async function onRequest(context) {
     async function releaseOrderByOid(oid) {
       const order = await getOrder(oid);
       if (!order) return { success: false, error: '订单不存在' };
-      if (order.status === 'done') return { success: false, error: '订单已完成，无法释放' };
       if (order.status === 'released') return { success: false, error: '订单已被释放过' };
+
+      // 【改动】状态为 done 的订单也允许释放。
+      // 原因：多次接码链接「首次接到验证码」后状态就是 done（之后还能用同号继续接），
+      // 它并不是真正结束；单次订单收到码后平台号码也仍占着，都需要能主动回收。
+      // 释放时保留 code / done_time，历史记录里的验证码不会丢，只回收号码并结束链接。
+      const isDone = order.status === 'done';
 
       await releaseOrderPhone(order, oid);
       await DB.prepare(
-        "UPDATE orders SET status = 'released', phone = NULL, expire = NULL, code = NULL WHERE oid = ?"
+        isDone
+          ? "UPDATE orders SET status = 'released', phone = NULL, expire = NULL WHERE oid = ?"
+          : "UPDATE orders SET status = 'released', phone = NULL, expire = NULL, code = NULL WHERE oid = ?"
       ).bind(oid).run();
       return { success: true };
     }
@@ -425,8 +432,11 @@ export async function onRequest(context) {
         return jsonResponse({
           success: true,
           apiUser: cfg.user || '',
-          // 【安全】不再返回明文密码。前端只需回显账号与各项设置，密码留空占位即可
           apiPassConfigured: !!String(cfg.pass || '').trim(),
+          // 【新增】reveal=1 时才返回明文密码：用于「新设备输入管理密钥 → 一键恢复云端全部配置」。
+          // 该接口必须带正确 adminKey 才会执行到这里（未授权请求早已被 403 拦下），
+          // 不传 reveal 时 apiPass 为 undefined，JSON 序列化后不会出现该字段。
+          apiPass: url.searchParams.get('reveal') === '1' ? String(cfg.pass || '') : undefined,
           sid: cfg.sid || '',
           sidConfigured: !!String(cfg.sid || '').trim(),
           sidSource: String(cfg.sid || '').trim() ? 'cloud' : 'none',
