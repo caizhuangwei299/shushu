@@ -699,11 +699,73 @@
         }
         /* 文本域右下角手柄定向，避免出现杂乱斜纹 */
         .form-group textarea { resize: vertical; }
+
+        /* ===== 卡片内分区（密钥 + API 合并卡） ===== */
+        .card-sub-divider { height: 1px; background: var(--separator); margin: 16px 0 14px; }
+        .card-section-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+
+        /* ===== 公告编辑弹窗（底部上滑 sheet） ===== */
+        .notice-modal-overlay {
+            position: fixed; inset: 0; z-index: 9500;
+            display: flex; align-items: flex-end; justify-content: center;
+            background: rgba(28, 36, 52, 0.34);
+            backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+        }
+        .notice-modal-box {
+            width: 100%; max-width: 600px; max-height: 90vh;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            background: var(--glass-3);
+            backdrop-filter: var(--glass-blur-strong); -webkit-backdrop-filter: var(--glass-blur-strong);
+            border: 0.5px solid var(--glass-line);
+            border-radius: var(--radius) var(--radius) 0 0;
+            box-shadow: 0 -12px 40px rgba(24, 38, 68, 0.16), var(--shadow-inner);
+            padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+            animation: noticeSheetUp 0.42s var(--ease-ios);
+        }
+        @keyframes noticeSheetUp {
+            from { transform: translateY(28px); opacity: 0.5; }
+            to   { transform: translateY(0); opacity: 1; }
+        }
+        .notice-modal-handle { width: 38px; height: 4px; border-radius: 3px; background: var(--separator-strong); margin: 0 auto 14px; }
+        .notice-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+        .notice-modal-title { font-size: 17px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 7px; }
+        .notice-modal-close {
+            border: none; background: var(--glass-4); color: var(--text-secondary);
+            width: 30px; height: 30px; border-radius: 50%; font-size: 17px; line-height: 1;
+            cursor: pointer; flex-shrink: 0;
+        }
+        .notice-modal-close:active { transform: scale(0.9); }
     </style>
 </head>
 <body data-page-node-id="e34yr7oFZFhdFIspoC9uq2">
 
     <div data-page-node-id="jfexrtWaCDYYDbclYAVIN4" id="toast" class="toast"></div>
+
+    <!-- 公告编辑弹窗 -->
+    <div id="noticeModal" class="notice-modal-overlay hidden" onclick="if(event.target===this)closeNoticeModal()">
+        <div class="notice-modal-box">
+            <div class="notice-modal-handle"></div>
+            <div class="notice-modal-head">
+                <span class="notice-modal-title">📢 用户端公告</span>
+                <span class="notice-status" id="noticeStatusBadge">未发布</span>
+                <button type="button" class="notice-modal-close" onclick="closeNoticeModal()" aria-label="关闭">✕</button>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+                <label>公告内容（显示在用户取号页面顶部，支持换行，留空则不显示）</label>
+                <textarea id="configCustomNotice" rows="6" placeholder="例如：首次使用请先看教程，验证码请勿分享给他人。"></textarea>
+            </div>
+            <div class="notice-toolbar">
+                <span class="notice-tip" id="noticeCounter">0 字</span>
+                <button type="button" class="notice-sample" onclick="insertNoticeSample()">插入示例文案</button>
+            </div>
+            <div class="notice-preview-wrap">
+                <div class="notice-preview-label">用户端预览</div>
+                <div class="notice-preview-box is-empty" id="noticePreview">公告留空时，用户端不会显示任何提示</div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="saveNotice()">保存公告</button>
+            <div id="noticeSaveResult" class="hidden alert alert-success">✅ 公告已保存并发布到用户端</div>
+        </div>
+    </div>
 
     <!-- 密码锁屏 -->
     <div id="loginOverlay" class="login-overlay">
@@ -730,6 +792,10 @@
                         <button data-page-node-id="1fXsboEwNpXheXk521ZZy1" class="btn btn-secondary btn-sm" onclick="fetchBalance()" style="padding:2px 8px;min-height:22px;font-size:11px">刷新</button>
                     </div>
                     <div data-page-node-id="HtbrFFhXjBUSune3D3xLIq" id="balanceError" class="hidden alert alert-error" style="margin-top:4px;padding:4px 8px;font-size:11px"></div>
+                </div>
+                <div class="admin-header-right">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openNoticeModal()" style="white-space:nowrap">📢 设置公告</button>
+                    <span class="notice-status" id="noticeHomeBadge">未发布</span>
                 </div>
             </div>
 
@@ -903,8 +969,11 @@
 
         <!-- ============ Tab 4: 我的 ============ -->
         <div data-page-node-id="d7fRyROgTsK1zR6DEtrn4X" id="tab-profile" class="view">
+            <!-- 卡片1：管理密钥 + API 账号配置 合并 -->
             <div class="ios-card">
-                <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔐</span> 管理密钥</span><span class="ios-card-sub">保护后台接口</span></div>
+                <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔐</span> 密钥与账号</span><span class="ios-card-sub">保护后台接口</span></div>
+
+                <div class="card-section-title">🔑 管理密钥</div>
                 <div class="form-group">
                     <label>管理密钥 (adminKey)</label>
                     <input type="password" id="adminKeyInput" placeholder="与云端环境变量 ADMIN_KEY 保持一致">
@@ -913,8 +982,17 @@
                 <button class="btn btn-primary btn-block" onclick="saveAdminKey()">保存并恢复云端配置</button>
                 <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="restoreConfigFromCloud()">🔄 从云端恢复全部配置</button>
                 <div id="adminKeyResult" class="hidden alert alert-success">✅ 管理密钥已保存</div>
+
+                <div class="card-sub-divider"></div>
+
+                <div class="card-section-title">🔑 API 账号配置</div>
+                <div class="form-group"><label>API 账号 (User)</label><input type="text" id="configApiUser" placeholder="输入接码平台账号"></div>
+                <div class="form-group"><label>API 密码 (Pass)</label><input type="password" id="configApiPass" placeholder="输入接码平台密码"></div>
+                <button class="btn btn-primary btn-block" onclick="saveApiConfig()">保存 API 配置</button>
+                <div id="apiSaveResult" class="hidden alert alert-success">✅ API 配置已保存</div>
             </div>
 
+            <!-- 卡片2：修改登录密码（底部）+ 退出登录 -->
             <div class="ios-card">
                 <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔑</span> 修改登录密码</span><span class="ios-card-sub">只需当前登录密码</span></div>
                 <div class="form-group"><label>当前登录密码</label><input type="password" id="currentLoginPassword" placeholder="请输入当前登录密码"></div>
@@ -922,37 +1000,9 @@
                 <div class="form-group"><label>确认新登录密码</label><input type="password" id="confirmLoginPassword" placeholder="再输入一次新密码"></div>
                 <button class="btn btn-primary btn-block" onclick="changeLoginPassword()">修改登录密码</button>
                 <div id="loginPasswordResult" class="hidden alert alert-success" style="margin-top:8px;"></div>
-            </div>
 
-            <div data-page-node-id="0SCmvgn7LUCPusRWF3wQCs" class="ios-card">
-                <div data-page-node-id="LLAb9S5qgKJTXrljJqSjzQ" class="ios-card-header"><span data-page-node-id="qDXYvksZNrdZMajberHAWi" class="ios-card-title"><span data-page-node-id="jOxg5KKECvOn0exbGLnaHB" class="emoji">🔑</span> API 账号配置</span></div>
-                <div data-page-node-id="6qP2aecAVFgKfyOa7BTCvI" class="form-group"><label data-page-node-id="9qCjtLE5LcRkICIRipnwFT">API 账号 (User)</label><input data-page-node-id="igKcegJNjjp707emaOAAYb" type="text" id="configApiUser" placeholder="输入接码平台账号"></div>
-                <div data-page-node-id="rpBP3EoOsVWmAHWZ7x6OdB" class="form-group"><label data-page-node-id="eNQ3rxrtSBVZSoN5nTrpLc">API 密码 (Pass)</label><input data-page-node-id="OSCf6NaVGM3l0he7GtRyyA" type="password" id="configApiPass" placeholder="输入接码平台密码"></div>
-                <button data-page-node-id="Cwg6DnSjskD39t6I0lx7Ov" class="btn btn-primary btn-block" onclick="saveApiConfig()">保存 API 配置</button>
-                <div data-page-node-id="EL2aGFxyVldLwXNXeHdH3O" id="apiSaveResult" class="hidden alert alert-success">✅ API 配置已保存</div>
-            </div>
-
-            <div data-page-node-id="zsn4obBcy5pevFfSVKJyLb" class="ios-card">
-                <div data-page-node-id="dj6d4yZFxYvaem5PgsAsOB" class="ios-card-header">
-                    <span data-page-node-id="MVbDUYJvPMWuMv7GkEGJXP" class="ios-card-title"><span data-page-node-id="rTFJZplrnlIlcxGAtqguLJ" class="emoji">📢</span> 用户端公告</span>
-                    <span data-page-node-id="y69aurPQm6kAdfzgFC13Hu" class="ios-card-sub notice-status" id="noticeStatusBadge">未发布</span>
-                </div>
-                <div data-page-node-id="mbp5lkXk50NSKwwWhQqHZC" class="form-group" style="margin-bottom:12px">
-                    <label data-page-node-id="Qq9faIW0wjsBT5orOYpHJb">公告内容（显示在用户取号页面顶部，支持换行，留空则不显示）</label>
-                    <textarea data-page-node-id="4ixSaYaVfHYhSAzct4fgpx" id="configCustomNotice" rows="5" placeholder="例如：首次使用请先看教程，验证码请勿分享给他人。"></textarea>
-                </div>
-                <div data-page-node-id="l0qlbfgR4dHFhGDZvXhigW" class="notice-toolbar">
-                    <span data-page-node-id="M24wBWVQQhxSau9ZGBu5KL" class="notice-tip" id="noticeCounter">0 字</span>
-                    <button data-page-node-id="wOVlGP7sEsrQKBYIBmLuCd" type="button" class="notice-sample" onclick="insertNoticeSample()">插入示例文案</button>
-                </div>
-
-                <div data-page-node-id="OucbqcbV8VQqB786PAxVhD" class="notice-preview-wrap">
-                    <div data-page-node-id="JdQgespOBPnCsv2ejTLngR" class="notice-preview-label">用户端预览</div>
-                    <div data-page-node-id="iTkcgcH4oPghEwqgKGrlbb" class="notice-preview-box is-empty" id="noticePreview">公告留空时，用户端不会显示任何提示</div>
-                </div>
-
-                <button data-page-node-id="mAqRlpSy4KIGoB1ucouOTW" class="btn btn-primary btn-block" onclick="saveNotice()">保存公告</button>
-                <div data-page-node-id="LxO3xqhgXlUm4AqwZT3gVY" id="noticeSaveResult" class="hidden alert alert-success">✅ 公告已保存并发布到用户端</div>
+                <div class="card-sub-divider"></div>
+                <button class="btn btn-secondary btn-block" onclick="logoutAdmin()">🚪 退出登录</button>
             </div>
         </div>
 
@@ -1320,6 +1370,28 @@
                 }
             };
 
+            // 退出登录：清除本机登录态，回到锁屏（保留密钥与云端配置，重新输密码即可进入）
+            window.logoutAdmin = function() {
+                try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
+                // 停掉记录轮询
+                if (window.recordPollingTimer) {
+                    clearInterval(window.recordPollingTimer);
+                    window.recordPollingTimer = null;
+                }
+                // 关闭公告弹窗、清空登录框、回到锁屏
+                const modal = document.getElementById('noticeModal');
+                if (modal) modal.classList.add('hidden');
+                if (loginPassword) loginPassword.value = '';
+                if (loginError) loginError.classList.add('hidden');
+                loginOverlay.classList.remove('hidden');
+                if (typeof window.switchTab === 'function') {
+                    const receiveNav = document.querySelector('.nav-item[data-target="tab-receive"]');
+                    if (receiveNav) window.switchTab('tab-receive', receiveNav);
+                }
+                setTimeout(function () { if (loginPassword) loginPassword.focus(); }, 100);
+                showToast('👋 已退出登录');
+            };
+
             // 已登录（本机记住）则直接进入，否则显示密码锁屏
             let authed = false;
             try { authed = localStorage.getItem(LOGIN_KEY) === '1'; } catch (e) {}
@@ -1480,13 +1552,30 @@
                             preview.classList.add('is-empty');
                         }
                     }
+                    const published = !!(getStoredConfig().customNotice || '').trim();
                     const badge = document.getElementById('noticeStatusBadge');
                     if (badge) {
-                        const published = !!(getStoredConfig().customNotice || '').trim();
                         badge.textContent = published ? '已发布' : '未发布';
                         badge.classList.toggle('is-on', published);
                     }
+                    const homeBadge = document.getElementById('noticeHomeBadge');
+                    if (homeBadge) {
+                        homeBadge.textContent = published ? '已发布' : '未发布';
+                        homeBadge.classList.toggle('is-on', published);
+                    }
                 }
+
+                // 公告编辑弹窗：主页「设置公告」按钮打开
+                window.openNoticeModal = function() {
+                    const modal = document.getElementById('noticeModal');
+                    if (!modal) return;
+                    updateNoticeUI();
+                    modal.classList.remove('hidden');
+                };
+                window.closeNoticeModal = function() {
+                    const modal = document.getElementById('noticeModal');
+                    if (modal) modal.classList.add('hidden');
+                };
 
                 window.insertNoticeSample = function() {
                     const ta = document.getElementById('configCustomNotice');
