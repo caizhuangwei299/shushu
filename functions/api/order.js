@@ -140,6 +140,47 @@ export async function onRequest(context) {
       await DB.prepare('DELETE FROM kv_store WHERE key = ?').bind(key).run();
     }
 
+    // ===== 后台登录密码 =====
+    // 前端源码里不放任何明文密码：超管密码 shiwoa299 与默认登录密码 qq123654
+    // 只以 SHA-256 的形式存在于后端。登录密码修改后存进 D1，跨设备生效。
+    const SUPER_PASSWORD_HASH = 'c0bfba037d7db756aceccc961d1d432238f12cdb3b6c9754882b3d13987ba1ff';
+    const DEFAULT_LOGIN_PASSWORD_HASH = '7d57a21ae4f96a41869242764c63c2b5a307b44955cf486e4b7b7e2ec2255396';
+
+    async function sha256Hex(value) {
+      const data = new TextEncoder().encode(String(value == null ? '' : value));
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function constantTimeEqual(a, b) {
+      const x = String(a || ''), y = String(b || '');
+      let diff = x.length ^ y.length;
+      for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);
+      }
+      return diff === 0;
+    }
+    async function getLoginPasswordHash() {
+      const cfg = await getConfig('__login_password__');
+      return String((cfg && cfg.hash) || DEFAULT_LOGIN_PASSWORD_HASH);
+    }
+    // 密码优先从 POST 请求体读，避免明文出现在 URL / 访问日志里
+    async function readPasswordParams() {
+      let body = {};
+      try {
+        if (request.method === 'POST') {
+          const ct = String(request.headers.get('content-type') || '');
+          body = ct.includes('application/json')
+            ? await request.json()
+            : Object.fromEntries(await request.formData());
+        }
+      } catch (e) {}
+      const pick = (name) => {
+        const v = body[name] !== undefined ? body[name] : url.searchParams.get(name);
+        return String(v == null ? '' : v).trim();
+      };
+      return { password: pick('password'), currentPassword: pick('currentPassword'), newPassword: pick('newPassword') };
+    }
+
     const apiCfg = await getConfig('__api_config__') || {};
     const apiUser = apiCfg.user || '';
     const apiPass = apiCfg.pass || '';
@@ -214,7 +255,8 @@ export async function onRequest(context) {
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'createOrder', 'listActiveOrders', 'listAllOrders', 'releaseAllOrders',
       'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex',
-      'getNotice', 'platformProjects', 'debugPhone'
+      'getNotice', 'platformProjects', 'debugPhone',
+      'verifyLoginPassword', 'changeLoginPassword'
     ];
     if (!oid && !poolActions.includes(action)) {
       return jsonResponse({ error: '缺少订单ID' }, 400);
@@ -448,6 +490,29 @@ export async function onRequest(context) {
     }
 
     switch (action) {
+      // 登录密码相关接口不需要 adminKey：用户凭现有登录密码即可自行修改
+      case 'verifyLoginPassword': {
+        const { password } = await readPasswordParams();
+        if (!password) return jsonResponse({ success: false, error: '请输入密码' }, 400);
+        const hash = await sha256Hex(password);
+        const stored = await getLoginPasswordHash();
+        const isSuper = constantTimeEqual(hash, SUPER_PASSWORD_HASH);
+        return jsonResponse({ success: isSuper || constantTimeEqual(hash, stored), isSuper });
+      }
+
+      case 'changeLoginPassword': {
+        const { currentPassword, newPassword } = await readPasswordParams();
+        if (newPassword.length < 6) return jsonResponse({ error: '新密码至少 6 位' }, 400);
+        const oldHash = await sha256Hex(currentPassword);
+        const stored = await getLoginPasswordHash();
+        const isSuper = constantTimeEqual(oldHash, SUPER_PASSWORD_HASH);
+        if (!isSuper && !constantTimeEqual(oldHash, stored)) {
+          return jsonResponse({ error: '当前登录密码不正确' }, 403);
+        }
+        await putConfig('__login_password__', { hash: await sha256Hex(newPassword), updatedAt: Date.now() });
+        return jsonResponse({ success: true });
+      }
+
       case 'getApiConfig': {
         const cfg = await getConfig('__api_config__') || {};
         return jsonResponse({

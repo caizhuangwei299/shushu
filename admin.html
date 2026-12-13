@@ -709,8 +709,8 @@
     <div id="loginOverlay" class="login-overlay">
         <div class="login-box">
             <div class="login-title">🔒 管理面板</div>
-            <div class="login-sub">请输入访问密码（也可直接输入管理密钥）</div>
-            <input type="password" id="loginPassword" class="login-input" placeholder="访问密码 / 管理密钥" autocomplete="off">
+            <div class="login-sub">登录密码 / 超管密码 / 管理密钥均可进入</div>
+            <input type="password" id="loginPassword" class="login-input" placeholder="登录密码 / 超管密码 / 管理密钥" autocomplete="off">
             <div id="loginError" class="login-error hidden">密码错误，请重试</div>
             <button class="btn btn-primary btn-block" id="loginBtn" style="margin-top:14px;">进入</button>
         </div>
@@ -913,6 +913,15 @@
                 <button class="btn btn-primary btn-block" onclick="saveAdminKey()">保存并恢复云端配置</button>
                 <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="restoreConfigFromCloud()">🔄 从云端恢复全部配置</button>
                 <div id="adminKeyResult" class="hidden alert alert-success">✅ 管理密钥已保存</div>
+            </div>
+
+            <div class="ios-card">
+                <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔑</span> 修改登录密码</span><span class="ios-card-sub">只需当前登录密码</span></div>
+                <div class="form-group"><label>当前登录密码</label><input type="password" id="currentLoginPassword" placeholder="请输入当前登录密码"></div>
+                <div class="form-group"><label>新登录密码</label><input type="password" id="newLoginPassword" placeholder="至少 6 位"></div>
+                <div class="form-group"><label>确认新登录密码</label><input type="password" id="confirmLoginPassword" placeholder="再输入一次新密码"></div>
+                <button class="btn btn-primary btn-block" onclick="changeLoginPassword()">修改登录密码</button>
+                <div id="loginPasswordResult" class="hidden alert alert-success" style="margin-top:8px;"></div>
             </div>
 
             <div data-page-node-id="0SCmvgn7LUCPusRWF3wQCs" class="ios-card">
@@ -1195,7 +1204,8 @@
             };
 
             // ===== 密码锁屏 =====
-            const ADMIN_PASSWORD = 'qq123654';
+            // 密码不在前端源码里保存明文：登录密码哈希在 D1（默认 qq123654），
+            // 超管密码哈希在后端写死。前端只负责把输入交给后端校验。
             const LOGIN_KEY = 'hao_admin_authed';
 
             const loginOverlay = document.getElementById('loginOverlay');
@@ -1210,21 +1220,39 @@
                 setTimeout(() => window.fetchBalance(true), 500);
             }
 
-            function tryLogin() {
+            async function tryLogin() {
                 const val = loginPassword.value.trim();
                 if (!val) {
-                    loginError.textContent = '请输入访问密码或管理密钥';
+                    loginError.textContent = '请输入登录密码、超管密码或管理密钥';
                     loginError.classList.remove('hidden');
                     loginPassword.focus();
                     return;
                 }
-                if (val === ADMIN_PASSWORD) {
-                    loginError.classList.add('hidden');
-                    enterAdmin();
-                    return;
+                loginBtn.disabled = true;
+                loginBtn.textContent = '验证中…';
+
+                let passed = false;
+                try {
+                    // 登录密码 / 超管密码都走后端校验，前端不留明文密码
+                    const data = await fetchWithTimeout(
+                        API_BASE + '?action=verifyLoginPassword&password=' + encodeURIComponent(val), 10000
+                    );
+                    if (data && data.success === true) {
+                        passed = true;
+                        loginError.classList.add('hidden');
+                        enterAdmin();
+                        showToast(data.isSuper ? '✅ 已通过超管密码进入' : '✅ 登录成功', 2200);
+                    }
+                } catch (e) {
+                    // 校验接口异常时继续尝试管理密钥，最终由 tryAdminKeyLogin 给出提示
                 }
-                // 也接受管理密钥：换设备时只输这一项就能进后台，并自动把云端配置拉回来
-                tryAdminKeyLogin(val);
+
+                if (!passed) {
+                    // 也接受管理密钥：换设备时只输这一项就能进后台，并自动把云端配置拉回来
+                    await tryAdminKeyLogin(val);
+                }
+                loginBtn.disabled = false;
+                loginBtn.textContent = '进入';
             }
 
             async function tryAdminKeyLogin(key) {
@@ -1262,6 +1290,35 @@
             loginPassword.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') tryLogin();
             });
+
+            // 修改登录密码：只需要当前登录密码（超管密码也可），不需要管理密钥
+            window.changeLoginPassword = async function() {
+                const cur = (document.getElementById('currentLoginPassword').value || '').trim();
+                const next = (document.getElementById('newLoginPassword').value || '').trim();
+                const confirm = (document.getElementById('confirmLoginPassword').value || '').trim();
+                const result = document.getElementById('loginPasswordResult');
+                result.classList.add('hidden');
+                if (!cur || !next || !confirm) { showToast('⚠️ 请填写完整'); return; }
+                if (next.length < 6) { showToast('⚠️ 新密码至少 6 位'); return; }
+                if (next !== confirm) { showToast('⚠️ 两次输入的新密码不一致'); return; }
+                try {
+                    const resp = await fetch(API_BASE + '?action=changeLoginPassword', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ currentPassword: cur, newPassword: next })
+                    });
+                    const data = await readJson(resp);
+                    if (!data.success) throw new Error(data.error || '修改失败');
+                    document.getElementById('currentLoginPassword').value = '';
+                    document.getElementById('newLoginPassword').value = '';
+                    document.getElementById('confirmLoginPassword').value = '';
+                    result.textContent = '✅ 登录密码已修改，下次登录请使用新密码';
+                    result.classList.remove('hidden');
+                    showToast('✅ 登录密码已修改');
+                } catch (e) {
+                    showToast('⚠️ ' + (e.message || '修改失败'));
+                }
+            };
 
             // 已登录（本机记住）则直接进入，否则显示密码锁屏
             let authed = false;
