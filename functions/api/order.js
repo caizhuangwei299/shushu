@@ -222,15 +222,36 @@ export async function onRequest(context) {
 
     const HAOZHU = { server: 'api.haozhuma.com', user: apiUser, pass: apiPass, sid };
 
-    // 【改动】取号时以「云端配置的项目ID」为权威，订单里记录的旧/错误 sid 只作参考
-    // 避免历史上用默认值创建出来的订单，一直带着错误项目去请求平台（会返回测试号）
+    // 【改动】项目ID在「创建订单时」固化到订单上，之后云端配置再怎么改都不影响旧链接。
+    // 旧逻辑：云端 sid 永远覆盖订单 sid —— 换项目ID后，上一批订单会被带去新项目取号，必然取不到。
+    // 新逻辑：订单里已记录 sid 就以订单为准；只有订单没记录（历史脏数据）才回退到云端配置。
     function resolveOrderSid(order) {
-      const cloud = String(HAOZHU.sid || '').trim();
       const stored = String((order && order.sid) || '').trim();
-      if (cloud && stored && cloud !== stored) {
-        return { sid: cloud, mismatch: stored };
+      const cloud  = String(HAOZHU.sid || '').trim();
+      if (stored) return { sid: stored, source: 'order', mismatch: '' };
+      return { sid: cloud, source: cloud ? 'cloud' : 'none', mismatch: '' };
+    }
+
+    // 管理员按号码手动释放/拉黑时，也要用该号码所属订单创建时的项目ID，
+    // 否则云端已换成新项目，旧项目的号码不会被真正取消/拉黑。
+    async function resolvePhoneSid(phone) {
+      const fallback = String(HAOZHU.sid || '').trim();
+      if (!phone) return fallback;
+      const poolRow = await DB.prepare('SELECT oid FROM phone_pool WHERE phone = ?').bind(phone).first();
+      let boundOid = poolRow && poolRow.oid;
+      if (!boundOid) {
+        // 多次接码订单收到码后状态是 done，但号码仍占用，也要能反查到它的项目ID
+        const orderRow = await DB.prepare(
+          "SELECT oid FROM orders WHERE phone = ? ORDER BY phone_assigned_at DESC LIMIT 1"
+        ).bind(phone).first();
+        boundOid = orderRow && orderRow.oid;
       }
-      return { sid: cloud || stored, mismatch: '' };
+      if (boundOid) {
+        const boundOrder = await getOrder(boundOid);
+        const sid = boundOrder ? resolveOrderSid(boundOrder).sid : '';
+        if (sid) return sid;
+      }
+      return fallback;
     }
 
     // ===== 订单读写 =====
@@ -514,7 +535,9 @@ export async function onRequest(context) {
         if (!phone) return jsonResponse({ error: '缺少 phone 参数' }, 400);
         try {
           const tokenStr = await getValidToken();
-          const cancelUrl = `https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${HAOZHU.sid}&phone=${encodeURIComponent(phone)}`;
+          const orderSid = await resolvePhoneSid(phone);
+          if (!orderSid) return sidMissingResponse();
+          const cancelUrl = `https://${HAOZHU.server}/sms/?api=cancelRecv&token=${tokenStr}&sid=${encodeURIComponent(orderSid)}&phone=${encodeURIComponent(phone)}`;
           const cancelResp = await fetchWithTimeout(cancelUrl);
           const cancelData = await cancelResp.json();
 
@@ -661,7 +684,8 @@ export async function onRequest(context) {
           phone: null, expire: null, code: null,
           fromPool: false,
           createdAt,
-          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, recvCount: 0, reusePhone: '' }
+          // sidLocked 只是标记「此订单的项目ID已在创建时固化」，取号逻辑以 order.sid 为准
+          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, recvCount: 0, reusePhone: '', sidLocked: true }
         };
 
         await saveOrder(oid, newOrder);
@@ -811,8 +835,10 @@ export async function onRequest(context) {
         // 【改动】号码格式校验，避免把非法串发给平台
         if (!/^1\d{10}$/.test(phone)) return jsonResponse({ error: '号码格式不合法（需 11 位、1 开头）' }, 400);
         const tokenStr = await getValidToken();
+        const orderSid = await resolvePhoneSid(phone);
+        if (!orderSid) return sidMissingResponse();
         // 豪猪官方接口名是 addBlackList（大写 L），不是 addBlacklist
-        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlackList&token=${tokenStr}&sid=${HAOZHU.sid}&phone=${phone}`);
+        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlackList&token=${tokenStr}&sid=${encodeURIComponent(orderSid)}&phone=${phone}`);
         const blockData = await blockResp.json();
         if (blockData.code == 0) {
           await DB.prepare('DELETE FROM phone_pool WHERE phone = ?').bind(phone).run();
@@ -993,9 +1019,9 @@ export async function onRequest(context) {
         const orderSid = resolvedSid.sid;
         // 【改动】订单和云端都没有项目ID时，不再带着空 sid 去请求平台（那样必然拿到异常号）
         if (!orderSid) return sidMissingResponse();
-        if (resolvedSid.mismatch) {
-          console.warn('[sid] 订单记录的项目ID与云端不一致，已改用云端：', resolvedSid.mismatch, '->', orderSid);
-          await addLog(order.phone || '', oid, 'sid_mismatch_use_cloud');
+        if (resolvedSid.source === 'cloud') {
+          console.warn('[sid] 订单未记录项目ID，按当前云端配置取号：', orderSid);
+          await addLog(order.phone || '', oid, 'sid_from_cloud');
         }
         const tokenStr = await getValidToken();
         const ttlMs = resolveTtlSec(order.filters) * 1000;
