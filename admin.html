@@ -715,6 +715,74 @@
         .order-create-card .copy-hint { margin: 7px 0 4px; }
         .order-create-card .order-link-box { margin: 7px 0; }
 
+        /* ===== 数据看板卡片 ===== */
+        .dash-card { padding: 12px 12px 13px; }
+        .dash-card .ios-card-header { margin-bottom: 9px; }
+        .dash-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+        .dash-metric {
+            text-align: center; padding: 9px 2px 8px; border-radius: 11px;
+            background: var(--glass-2); border: 0.5px solid var(--glass-stroke);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+        }
+        .dash-metric .num { font-size: 18px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; line-height: 1.15; }
+        .dash-metric .num.rate { color: #0b6b3d; }
+        .dash-metric .lbl { font-size: 10.5px; color: var(--text-tertiary); margin-top: 3px; }
+        .dash-chart { margin-top: 10px; padding-top: 9px; border-top: 0.5px solid var(--glass-stroke); }
+        .dash-chart-title { font-size: 11.5px; color: var(--text-tertiary); margin-bottom: 7px; }
+        .dash-bars { display: flex; align-items: flex-end; gap: 5px; height: 56px; }
+        .dash-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+        .dash-bar {
+            width: 100%; max-width: 26px; min-height: 3px; border-radius: 6px 6px 2px 2px;
+            background: linear-gradient(180deg, #4a84f0 0%, #2f6fed 100%);
+            transition: height 0.4s var(--ease-ios);
+        }
+        .dash-bar.today { background: linear-gradient(180deg, #2fa35f 0%, #0b7a43 100%); }
+        .dash-bar-label { font-size: 9.5px; color: var(--text-quaternary); white-space: nowrap; }
+        .dash-balance-hist { display: flex; align-items: flex-end; gap: 5px; height: 44px; }
+        .dash-balance-hist .dash-bar { background: linear-gradient(180deg, #d9a441 0%, #b45309 100%); }
+        .dash-balance-warn {
+            margin-top: 10px; padding: 8px 10px; border-radius: 11px; font-size: 12px; font-weight: 600;
+            background: rgba(180, 83, 9, 0.11); border: 0.5px solid rgba(180, 83, 9, 0.28); color: #8a4a05;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .dash-balance-warn.hidden { display: none; }
+        .dash-foot { font-size: 10.5px; color: var(--text-quaternary); margin-top: 8px; text-align: center; }
+        .dash-empty { font-size: 11px; color: var(--text-tertiary); text-align: center; padding: 12px 0; width: 100%; }
+
+        /* ===== 订单诊断卡片 ===== */
+        .diag-card { padding: 12px 12px 13px; }
+        .diag-card .ios-card-header { margin-bottom: 8px; }
+        .diag-card .batch-row { gap: 8px; }
+        .diag-card .batch-row input {
+            min-width: 0; flex: 1; padding: 8px 12px;
+            background: var(--input-bg); border: 0.5px solid var(--glass-stroke);
+            border-radius: var(--radius-xs); font-size: 12.5px; color: var(--text-primary);
+            outline: none; font-family: var(--font);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transition: all var(--transition);
+            -webkit-appearance: none; appearance: none;
+        }
+        .diag-card .batch-row input::placeholder { color: var(--text-quaternary); }
+        .diag-card .batch-row input:focus {
+            border-color: rgba(47, 111, 237, 0.55);
+            box-shadow: 0 0 0 3.5px rgba(47, 111, 237, 0.12), inset 0 1px 0 #fff;
+            background: rgba(255, 255, 255, 0.94);
+        }
+        .diag-card .batch-row .btn { min-height: 34px; padding: 7px 13px; }
+        .diag-result { margin-top: 10px; }
+        .diag-block { margin-bottom: 10px; padding: 9px 11px; border-radius: 11px; background: var(--glass-1); border: 0.5px solid var(--glass-stroke); }
+        .diag-block:last-child { margin-bottom: 0; }
+        .diag-block-title { font-size: 11px; color: var(--text-tertiary); font-weight: 700; margin-bottom: 6px; }
+        .diag-grid { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12px; line-height: 1.5; }
+        .diag-grid .k { color: var(--text-tertiary); }
+        .diag-grid .v { color: var(--text-primary); word-break: break-all; }
+        .diag-issue { font-size: 12px; line-height: 1.5; padding: 6px 9px; border-radius: 9px; margin-bottom: 5px; }
+        .diag-issue:last-child { margin-bottom: 0; }
+        .diag-issue.ok { background: rgba(15,122,69,0.09); color: #0b6b3d; }
+        .diag-issue.warn { background: rgba(180,83,9,0.10); color: #8a4a05; }
+        .diag-issue.error { background: rgba(190,40,40,0.10); color: #a11; }
+        .diag-empty { font-size: 12px; color: var(--text-tertiary); text-align: center; padding: 14px 0; }
+
         /* ===== 原生下拉框换成 iOS 细箭头（覆盖系统粗三角） ===== */
         .form-group select {
             -webkit-appearance: none;
@@ -973,6 +1041,46 @@
             </div>
         </div>
 
+        <!-- ============ Tab: 看板 ============ -->
+        <div id="tab-dashboard" class="view">
+            <!-- 数据看板 -->
+            <div class="ios-card dash-card">
+                <div class="ios-card-header">
+                    <span class="ios-card-title"><span class="emoji">📊</span> 数据看板</span>
+                    <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px;min-height:26px" onclick="loadDashboard()">↻ 刷新</button>
+                </div>
+                <div class="dash-metrics">
+                    <div class="dash-metric"><div class="num" id="dashTodayOrders">--</div><div class="lbl">今日订单</div></div>
+                    <div class="dash-metric"><div class="num" id="dashTodayAssigned">--</div><div class="lbl">今日取号</div></div>
+                    <div class="dash-metric"><div class="num" id="dashTodayDone">--</div><div class="lbl">今日接码</div></div>
+                    <div class="dash-metric"><div class="num rate" id="dashSuccessRate">--</div><div class="lbl">成功率</div></div>
+                </div>
+                <div class="dash-chart">
+                    <div class="dash-chart-title">近 7 日订单量</div>
+                    <div class="dash-bars" id="dashTrendBars"><div class="dash-empty">加载中…</div></div>
+                </div>
+                <div class="dash-chart">
+                    <div class="dash-chart-title">余额历史（最近记录）</div>
+                    <div class="dash-balance-hist" id="dashBalanceBars"><div class="dash-empty">暂无记录，去「接码」页刷新余额后开始记录</div></div>
+                </div>
+                <div class="dash-balance-warn hidden" id="dashBalanceWarn"></div>
+                <div class="dash-foot" id="dashFoot">余额低于 10 时显示预警 · 号池数据实时读取</div>
+            </div>
+
+            <!-- 订单诊断 -->
+            <div class="ios-card diag-card">
+                <div class="ios-card-header">
+                    <span class="ios-card-title"><span class="emoji">🔍</span> 订单诊断</span>
+                    <span class="ios-card-sub">输入订单号或链接</span>
+                </div>
+                <div class="batch-row">
+                    <input type="text" id="diagTarget" placeholder="粘贴订单号或完整链接" style="min-width:0;flex:1">
+                    <button class="btn btn-primary" onclick="runDiagnose()">诊断</button>
+                </div>
+                <div class="diag-result" id="diagResult"></div>
+            </div>
+        </div>
+
         <!-- ============ Tab 3: 批量接码 ============ -->
         <div data-page-node-id="rtFNLOgXvT7Sg6g0G40hYR" id="tab-batch" class="view">
             <div data-page-node-id="EdZRhSzW7Kzky4UpMDcbeE" class="ios-card">
@@ -1036,6 +1144,7 @@
         <!-- 底部导航栏（4个独立标签） -->
         <nav data-page-node-id="gI30MhYVBSYo7DZ10KXPde" class="bottom-nav">
             <div data-page-node-id="CXJy7PwkbL94GZdzt5BYDT" class="nav-item" data-target="tab-record" onclick="switchTab('tab-record', this)"><span data-page-node-id="Ss81VD6gNVeMvLZPtstnHF" class="icon">📋</span><span data-page-node-id="VRCuk8UOy2Mf2RFl4JZpkI" class="text">记录</span></div>
+            <div class="nav-item" data-target="tab-dashboard" onclick="switchTab('tab-dashboard', this)"><span class="icon">📊</span><span class="text">看板</span></div>
             <div data-page-node-id="Vf5Y1ekwieA2gThvsoqMdn" class="nav-item active" data-target="tab-receive" onclick="switchTab('tab-receive', this)"><span data-page-node-id="3lBgMyXkQHdsvaaiGfVF7E" class="icon">📨</span><span data-page-node-id="wRK9AiXZ4o3N10QkP0SfnB" class="text">接码</span></div>
             <div data-page-node-id="pixLzAuz7rKSkvrmHPLOc0" class="nav-item" data-target="tab-batch" onclick="switchTab('tab-batch', this)"><span data-page-node-id="hY4ZKNcYbCQrzFR69vo40N" class="icon">⚡</span><span data-page-node-id="CwQfJeMU3bxi3GT5V14fSJ" class="text">批量</span></div>
             <div data-page-node-id="DP81p7rD3Yi6d9koAvkMwA" class="nav-item" data-target="tab-profile" onclick="switchTab('tab-profile', this)"><span data-page-node-id="IjUnZVXSwUIfJIybyaUG2c" class="icon">👤</span><span data-page-node-id="Gkpk7Z8ROwhg5a3iAlVGEe" class="text">我的</span></div>
@@ -1201,6 +1310,8 @@
                     if (!window.recordPollingTimer) {
                         window.recordPollingTimer = setInterval(() => { window.loadActiveOrders(true); }, 2000);
                     }
+                } else if (targetId === 'tab-dashboard') {
+                    if (typeof window.loadDashboard === 'function') window.loadDashboard(true);
                 } else {
                     if (window.recordPollingTimer) {
                         clearInterval(window.recordPollingTimer);
@@ -1294,7 +1405,7 @@
                 try { localStorage.setItem(LOGIN_KEY, '1'); } catch (e) {}
                 loginOverlay.classList.add('hidden');
                 initAdmin();
-                setTimeout(() => window.fetchBalance(true), 500);
+                setTimeout(() => { window.fetchBalance(true); if (typeof window.loadDashboard === 'function') window.loadDashboard(true); }, 500);
             }
 
             async function tryLogin() {
@@ -1425,7 +1536,7 @@
             if (authed) {
                 loginOverlay.classList.add('hidden');
                 initAdmin();
-                setTimeout(() => window.fetchBalance(true), 500);
+                setTimeout(() => { window.fetchBalance(true); if (typeof window.loadDashboard === 'function') window.loadDashboard(true); }, 500);
             } else {
                 loginOverlay.classList.remove('hidden');
                 setTimeout(() => loginPassword.focus(), 100);
@@ -2190,11 +2301,164 @@
                         const data = await fetchWithTimeout(`${API_BASE}?action=getBalance`, 5000);
                         if (data.balance !== undefined) {
                             amountEl.textContent = data.balance; if (!silent) showToast('✅ 余额已更新');
+                            // 余额刷新成功后再刷新看板（余额趋势多一个点）
+                            setTimeout(() => { if (typeof window.loadDashboard === 'function') window.loadDashboard(true); }, 200);
                         } else {
                             amountEl.textContent = '❌'; errorEl.textContent = data.error || '查询失败'; errorEl.classList.remove('hidden');
                         }
                     } catch (e) {
                         amountEl.textContent = '⚠️'; errorEl.textContent = '请求失败：' + e.message; errorEl.classList.remove('hidden');
+                    }
+                };
+
+                /* ============================================================
+                 *  数据看板
+                 * ============================================================ */
+                function dashEsc(s) {
+                    return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+                        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+                    ));
+                }
+                function dashShortDate(day) {
+                    const parts = String(day || '').split('-');
+                    return parts.length === 3 ? `${parts[1]}/${parts[2]}` : '';
+                }
+                window.loadDashboard = async function(silent) {
+                    try {
+                        const data = await fetchWithTimeout(`${API_BASE}?action=dashboardStats`, 8000);
+                        if (!data || data.success !== true) throw new Error((data && data.error) || '加载失败');
+                        const s = data.stats || {};
+                        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+                        set('dashTodayOrders', s.todayOrders != null ? s.todayOrders : '--');
+                        set('dashTodayAssigned', s.todayAssigned != null ? s.todayAssigned : '--');
+                        set('dashTodayDone', s.todayDone != null ? s.todayDone : '--');
+                        set('dashSuccessRate', s.successRate != null ? (s.successRate + '%') : '--');
+
+                        // 近7日订单柱状图
+                        const barsEl = document.getElementById('dashTrendBars');
+                        const trend = Array.isArray(data.trend) ? data.trend : [];
+                        if (barsEl) {
+                            if (!trend.length) {
+                                barsEl.innerHTML = '<div class="dash-empty">暂无订单数据</div>';
+                            } else {
+                                const max = Math.max(1, ...trend.map(x => Number(x.orders) || 0));
+                                const todayKey = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+                                barsEl.innerHTML = trend.map(x => {
+                                    const v = Number(x.orders) || 0;
+                                    const h = Math.max(3, Math.round((v / max) * 42));
+                                    const isToday = x.day === todayKey;
+                                    return `<div class="dash-bar-col" title="${dashEsc(x.day)}：${v} 单">
+                                        <div class="dash-bar${isToday ? ' today' : ''}" style="height:${h}px"></div>
+                                        <div class="dash-bar-label">${dashEsc(dashShortDate(x.day))}</div>
+                                        <div class="dash-bar-label" style="font-weight:700;color:var(--text-secondary)">${v}</div>
+                                    </div>`;
+                                }).join('');
+                            }
+                        }
+
+                        // 余额历史柱状图
+                        const histEl = document.getElementById('dashBalanceBars');
+                        const hist = Array.isArray(data.balanceHistory) ? data.balanceHistory : [];
+                        if (histEl) {
+                            if (!hist.length) {
+                                histEl.innerHTML = '<div class="dash-empty">暂无记录，点顶部「刷新」余额后开始记录</div>';
+                            } else {
+                                const max = Math.max(0.01, ...hist.map(x => Math.abs(Number(x.b) || 0)));
+                                histEl.innerHTML = hist.map(x => {
+                                    const v = Number(x.b) || 0;
+                                    const h = Math.max(3, Math.round((Math.abs(v) / max) * 34));
+                                    const d = new Date(Number(x.t) || Date.now());
+                                    const label = `${d.getMonth() + 1}/${d.getDate()}`;
+                                    return `<div class="dash-bar-col" title="${label}：¥${dashEsc(v)}">
+                                        <div class="dash-bar" style="height:${h}px"></div>
+                                        <div class="dash-bar-label">${label}</div>
+                                    </div>`;
+                                }).join('');
+                            }
+                        }
+
+                        // 余额预警
+                        const warnEl = document.getElementById('dashBalanceWarn');
+                        const balText = (document.getElementById('balanceAmount') || {}).textContent || '';
+                        const bal = Number(String(balText).replace(/[^\d.]/g, ''));
+                        if (warnEl) {
+                            if (Number.isFinite(bal) && bal > 0 && bal < 10) {
+                                warnEl.textContent = `⚠️ 余额仅 ¥${bal}，低于 10，请及时充值，否则买家将取不到号`;
+                                warnEl.classList.remove('hidden');
+                            } else {
+                                warnEl.classList.add('hidden');
+                            }
+                        }
+                        const foot = document.getElementById('dashFoot');
+                        if (foot) {
+                            foot.textContent = `进行中 ${s.activeOrders || 0} · 待取号 ${s.newOrders || 0} · 号池可用 ${s.poolAvailable || 0} / 占用 ${s.poolInUse || 0}`;
+                        }
+                        if (!silent) showToast('✅ 看板已更新');
+                    } catch (e) {
+                        if (!silent) showToast('⚠️ 看板加载失败：' + ((e && e.message) || e));
+                    }
+                };
+
+                /* ============================================================
+                 *  订单诊断
+                 * ============================================================ */
+                window.runDiagnose = async function() {
+                    const input = document.getElementById('diagTarget');
+                    const result = document.getElementById('diagResult');
+                    const target = String((input && input.value) || '').trim();
+                    if (!target) { showToast('⚠️ 请输入订单号或链接'); return; }
+                    if (result) result.innerHTML = '<div class="diag-empty">🔍 正在诊断…</div>';
+                    try {
+                        const data = await fetchWithTimeout(
+                            `${API_BASE}?action=diagnoseOrder&target=${encodeURIComponent(target)}`, 10000
+                        );
+                        if (!data || data.success !== true) throw new Error((data && data.error) || '诊断失败');
+                        if (!data.found) {
+                            if (result) result.innerHTML = `<div class="diag-empty">⚠️ ${dashEsc(data.message || '未找到该订单')}</div>`;
+                            return;
+                        }
+                        const o = data.order || {};
+                        const fmt = (t) => t ? new Date(Number(t) + 8 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19) : '—';
+                        const rows = [
+                            ['订单号', data.oid],
+                            ['状态', `${o.statusText || o.status || '—'}（${o.status || '—'}）`],
+                            ['项目 ID', `${o.sid || '未配置'}${o.sidSource === 'order' ? '（订单已固化）' : o.sidSource === 'cloud' ? '（取自云端）' : ''}`],
+                            ['手机号', o.phone || '尚未取号'],
+                            ['验证码', o.code || '—'],
+                            ['创建时间', fmt(o.createdAt)],
+                            ['取号时间', fmt(o.phoneAssignedAt)],
+                            ['接码时间', fmt(o.doneTime)],
+                            ['号码来源', o.fromPool ? '号池复用' : '平台实时'],
+                            ['有效期', `${o.ttlSec || '—'} 秒`],
+                            ['接码进度', o.multi ? `${o.recvCount || 0} / ${o.maxRecv || 0}（剩余 ${o.remaining || 0}）` : '单次接码']
+                        ];
+                        let html = '<div class="diag-block"><div class="diag-block-title">订单信息</div><div class="diag-grid">';
+                        rows.forEach(([k, v]) => { html += `<div class="k">${dashEsc(k)}</div><div class="v">${dashEsc(v)}</div>`; });
+                        html += '</div></div>';
+
+                        html += '<div class="diag-block"><div class="diag-block-title">诊断结论</div>';
+                        (Array.isArray(data.issues) ? data.issues : []).forEach(i => {
+                            html += `<div class="diag-issue ${dashEsc(i.level || 'info')}">${dashEsc(i.text || '')}</div>`;
+                        });
+                        html += '</div>';
+
+                        const logs = Array.isArray(data.logs) ? data.logs : [];
+                        html += `<div class="diag-block"><div class="diag-block-title">号码记录（${logs.length}）</div>`;
+                        if (!logs.length) {
+                            html += '<div class="diag-empty" style="padding:6px 0">暂无号码日志</div>';
+                        } else {
+                            logs.forEach(l => {
+                                const t = l.time ? new Date(l.time).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '—';
+                                html += `<div class="diag-grid" style="margin-bottom:4px"><div class="k">${dashEsc(t)}</div><div class="v">${dashEsc(l.phone || '')} · ${dashEsc(l.action || '')}</div></div>`;
+                            });
+                        }
+                        html += '</div>';
+
+                        html += `<div class="diag-block" style="font-size:11px;color:var(--text-tertiary)">活跃索引：${data.inActiveIndex ? '是' : '否'} · 号池状态：${dashEsc((data.pool && data.pool.status) || '未入池')}</div>`;
+
+                        if (result) result.innerHTML = html;
+                    } catch (e) {
+                        if (result) result.innerHTML = `<div class="diag-empty">⚠️ 诊断失败：${dashEsc((e && e.message) || e)}</div>`;
                     }
                 };
 

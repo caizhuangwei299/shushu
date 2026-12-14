@@ -123,7 +123,8 @@ export async function onRequest(context) {
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'platformProjects', 'debugPhone', 'getBalance', 'blockPhone', 'lockOrder',
       'poolList', 'addPhone', 'removePhone', 'resetPool', 'releasePoolPhone',
-      'logList', 'setPhone'
+      'logList', 'setPhone',
+      'dashboardStats', 'diagnoseOrder'
     ]);
 
     // ===== 配置读写工具（替代 __api_config__ / __token_data__）=====
@@ -256,7 +257,8 @@ export async function onRequest(context) {
       'createOrder', 'listActiveOrders', 'listAllOrders', 'releaseAllOrders',
       'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex',
       'getNotice', 'platformProjects', 'debugPhone',
-      'verifyLoginPassword', 'changeLoginPassword'
+      'verifyLoginPassword', 'changeLoginPassword',
+      'dashboardStats', 'diagnoseOrder'
     ];
     if (!oid && !poolActions.includes(action)) {
       return jsonResponse({ error: '缺少订单ID' }, 400);
@@ -889,6 +891,16 @@ export async function onRequest(context) {
           if (bal === undefined || bal === null) {
             return jsonResponse({ error: '未找到余额字段，原始响应: ' + JSON.stringify(balanceData) });
           }
+          // 记录余额历史供「数据看板」画趋势（最多 60 个点，失败不影响主流程）
+          try {
+            const hist = await getConfig('__balance_history__') || [];
+            const num = Number(bal);
+            if (Number.isFinite(num)) {
+              hist.push({ t: Date.now(), b: num });
+              while (hist.length > 60) hist.shift();
+              await putConfig('__balance_history__', hist);
+            }
+          } catch (e) {}
           return jsonResponse({ balance: bal });
         }
         return jsonResponse({ error: balanceData.msg || '查询失败' });
@@ -987,6 +999,220 @@ export async function onRequest(context) {
           'SELECT phone, oid, action, time FROM phone_logs ORDER BY id DESC LIMIT 100'
         ).all();
         return jsonResponse({ logs: results });
+      }
+
+      // ===== 数据看板：今日订单/取号/成功率 + 近7日趋势 + 余额历史 =====
+      case 'dashboardStats': {
+        // 以北京时间计算「今日 0 点」，D1 里 created_at 存的是毫秒时间戳
+        const nowMs = Date.now();
+        const todayStartUtc = Date.UTC(
+          new Date(nowMs + 8 * 3600 * 1000).getUTCFullYear(),
+          new Date(nowMs + 8 * 3600 * 1000).getUTCMonth(),
+          new Date(nowMs + 8 * 3600 * 1000).getUTCDate()
+        ) - 8 * 3600 * 1000;
+        const sevenDaysAgo = todayStartUtc - 6 * 24 * 3600 * 1000;
+
+        // 今日指标：created_at 与 phone_assigned_at 分别统计
+        const todayOrdersRow = await DB.prepare(
+          'SELECT COUNT(*) AS c FROM orders WHERE created_at >= ?'
+        ).bind(todayStartUtc).first();
+        const todayAssignedRow = await DB.prepare(
+          'SELECT COUNT(*) AS c FROM orders WHERE phone_assigned_at >= ?'
+        ).bind(todayStartUtc).first();
+        const todayDoneRow = await DB.prepare(
+          'SELECT COUNT(*) AS c FROM orders WHERE done_time >= ?'
+        ).bind(todayStartUtc).first();
+        const activeRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM orders WHERE status = 'active'"
+        ).first();
+        const newRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM orders WHERE status = 'new'"
+        ).first();
+        const poolAvailableRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM phone_pool WHERE status = 'available'"
+        ).first();
+        const poolInUseRow = await DB.prepare(
+          "SELECT COUNT(*) AS c FROM phone_pool WHERE status = 'in_use'"
+        ).first();
+
+        // 近7日订单趋势：按创建时间;done_time 为空时按 created_at 兜底
+        const { results: trendRows } = await DB.prepare(`
+          SELECT
+            strftime('%Y-%m-%d', COALESCE(done_time, created_at) / 1000, 'unixepoch', '+8 hours') AS day,
+            COUNT(*) AS orders
+          FROM orders
+          WHERE COALESCE(done_time, created_at) >= ?
+          GROUP BY day ORDER BY day
+        `).bind(sevenDaysAgo).all();
+        const trendMap = {};
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(todayStartUtc - i * 24 * 3600 * 1000 + 8 * 3600 * 1000);
+          const key = d.toISOString().slice(0, 10);
+          trendMap[key] = 0;
+        }
+        for (const r of trendRows) {
+          if (r.day && Object.prototype.hasOwnProperty.call(trendMap, r.day)) {
+            trendMap[r.day] = r.orders;
+          }
+        }
+        const trend = Object.keys(trendMap).sort().map(day => ({ day, orders: trendMap[day] }));
+
+        // 余额历史（由 getBalance 成功时写入）
+        let balanceHistory = [];
+        try {
+          const hist = await getConfig('__balance_history__');
+          if (Array.isArray(hist)) balanceHistory = hist.slice(-30);
+        } catch (e) {}
+
+        const num = (row) => (row && Number(row.c)) || 0;
+        const todayOrders = num(todayOrdersRow);
+        const todayAssigned = num(todayAssignedRow);
+        const todayDone = num(todayDoneRow);
+        const successRate = todayAssigned > 0
+          ? Math.min(100, Math.round((todayDone / todayAssigned) * 100))
+          : 0;
+
+        return jsonResponse({
+          success: true,
+          stats: {
+            todayOrders,
+            todayAssigned,
+            todayDone,
+            successRate,
+            activeOrders: num(activeRow),
+            newOrders: num(newRow),
+            poolAvailable: num(poolAvailableRow),
+            poolInUse: num(poolInUseRow)
+          },
+          trend,
+          balanceHistory,
+          serverTime: nowMs
+        });
+      }
+
+      // ===== 订单诊断：按订单号/链接返回订单完整生命周期 =====
+      case 'diagnoseOrder': {
+        const input = String(url.searchParams.get('target') || oid || '').trim();
+        // 支持输入完整链接：从任意位置抽出 HZ + 6~20 位字母数字
+        const match = input.match(/HZ[A-Z0-9]{6,20}/i);
+        const targetOid = match ? match[0].toUpperCase() : '';
+        if (!targetOid) return jsonResponse({ error: '请输入有效的订单号或订单链接' }, 400);
+
+        const order = await getOrder(targetOid);
+        if (!order) {
+          return jsonResponse({
+            success: true,
+            found: false,
+            oid: targetOid,
+            message: '未找到该订单，请确认订单号是否正确，或该订单已被清理。'
+          });
+        }
+
+        const reuse = resolveReuse(order.filters);
+        const sidInfo = resolveOrderSid(order);
+        const cloudSid = String(apiCfg.sid || '').trim();
+        const filters = order.filters || {};
+        const ttlSec = resolveTtlSec(filters);
+
+        // 号码操作日志（该订单相关）
+        let logs = [];
+        try {
+          const r = await DB.prepare(
+            'SELECT phone, action, time FROM phone_logs WHERE oid = ? ORDER BY id DESC LIMIT 50'
+          ).bind(targetOid).all();
+          logs = (r && r.results) || [];
+        } catch (e) {}
+
+        // 号池状态
+        let poolEntry = null;
+        if (order.phone) {
+          try {
+            const r = await DB.prepare('SELECT phone, status, oid, expire FROM phone_pool WHERE phone = ?')
+              .bind(order.phone).first();
+            poolEntry = r || null;
+          } catch (e) {}
+        }
+        // 活跃索引
+        let inActiveIndex = false;
+        try {
+          const r = await DB.prepare('SELECT oid FROM active_orders WHERE oid = ?').bind(targetOid).first();
+          inActiveIndex = !!r;
+        } catch (e) {}
+
+        // 状态解读
+        const now = Date.now();
+        let statusText = '';
+        let statusLevel = 'info';
+        if (order.status === 'new') { statusText = '已创建，等待用户取号'; statusLevel = 'info'; }
+        else if (order.status === 'active') {
+          if (order.expire && now >= order.expire) { statusText = '号码已过期，等待用户下次访问自动重置'; statusLevel = 'warn'; }
+          else { statusText = '用户已取号，号码有效中'; statusLevel = 'ok'; }
+        }
+        else if (order.status === 'done') {
+          statusText = reuse.multi && reuse.canReuse ? '已成功接码，同号码仍可继续接码' : '已成功接码，流程完成';
+          statusLevel = 'ok';
+        }
+        else if (order.status === 'expired') { statusText = '链接已过期'; statusLevel = 'warn'; }
+        else if (order.status === 'released') { statusText = '已被管理员释放，用户无法继续取号'; statusLevel = 'warn'; }
+        else { statusText = '状态：' + order.status; statusLevel = 'info'; }
+
+        // 诊断问题列表
+        const issues = [];
+        if (!sidInfo.sid) issues.push({ level: 'error', text: '订单与云端均未配置项目ID，取号会失败' });
+        if (sidInfo.source === 'cloud' && cloudSid) {
+          issues.push({ level: 'warn', text: '历史订单未固化项目ID，当前按云端项目 ' + cloudSid + ' 取号' });
+        }
+        if (order.status === 'active' && order.expire && now >= order.expire) {
+          issues.push({ level: 'warn', text: '号码已过有效期，用户下次访问时会自动重置并重新取号' });
+        }
+        if (reuse.multi && reuse.remaining <= 0 && order.status === 'done') {
+          issues.push({ level: 'warn', text: '多次接码次数已用完（' + reuse.recvCount + '/' + reuse.maxRecv + '）' });
+        }
+        if (order.phone && !isValidPhoneNumber(order.phone)) {
+          issues.push({ level: 'error', text: '订单记录的号码格式异常：' + order.phone });
+        } else if (order.phone && isDemoPhone(order.phone)) {
+          issues.push({ level: 'error', text: '订单号码是平台演示号 ' + order.phone + '，不是真实号码' });
+        }
+        if (order.status === 'active' && !order.phone) {
+          issues.push({ level: 'error', text: '状态为进行中但没有号码，数据异常' });
+        }
+        if (issues.length === 0) issues.push({ level: 'ok', text: '未发现明显异常' });
+
+        return jsonResponse({
+          success: true,
+          found: true,
+          oid: targetOid,
+          order: {
+            status: order.status,
+            statusText,
+            statusLevel,
+            sid: sidInfo.sid,
+            sidSource: sidInfo.source,
+            cloudSid,
+            phone: order.phone || '',
+            code: order.code || '',
+            createdAt: order.createdAt,
+            phoneAssignedAt: order.phoneAssignedAt,
+            doneTime: order.doneTime,
+            expire: order.expire,
+            fromPool: order.fromPool,
+            ttlSec,
+            maxRecv: reuse.maxRecv,
+            recvCount: reuse.recvCount,
+            remaining: reuse.remaining,
+            multi: reuse.multi,
+            filters: {
+              ascription: filters.ascription || '',
+              paragraph: filters.paragraph || '',
+              exclude: filters.exclude || '',
+              uid: filters.uid || ''
+            }
+          },
+          logs,
+          pool: poolEntry,
+          inActiveIndex,
+          issues
+        });
       }
 
       case 'status': {
