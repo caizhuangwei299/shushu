@@ -701,6 +701,20 @@
             .form-grid-2 { gap: 0; }
         }
 
+        /* ===== 订单创建卡片：紧凑间距（只作用于本卡片） ===== */
+        .order-create-card { padding: 12px 12px 13px; }
+        .order-create-card .ios-card-header { margin-bottom: 8px; }
+        .order-create-card .gap-top,
+        .order-create-card .form-group.gap-top { margin-top: 8px; margin-bottom: 0; }
+        .order-create-card .form-group label { margin-bottom: 3px; }
+        .order-create-card .label-row { margin-bottom: 3px; }
+        .order-create-card .grid-2-inline { gap: 8px; }
+        .order-create-card .batch-row { gap: 8px; }
+        .order-create-card .batch-row .btn { min-height: 34px; padding: 7px 13px; }
+        .order-create-card .alert { margin-top: 8px; padding: 7px 12px; }
+        .order-create-card .copy-hint { margin: 7px 0 4px; }
+        .order-create-card .order-link-box { margin: 7px 0; }
+
         /* ===== 原生下拉框换成 iOS 细箭头（覆盖系统粗三角） ===== */
         .form-group select {
             -webkit-appearance: none;
@@ -846,7 +860,7 @@
                 </div>
             </div>
 
-            <div data-page-node-id="CWdxpT6ispG4e9E1CO2NDK" class="ios-card">
+            <div data-page-node-id="CWdxpT6ispG4e9E1CO2NDK" class="ios-card order-create-card">
                 <div class="ios-card-header">
                     <span class="ios-card-title"><span class="emoji">📱</span> 订单创建</span>
                     <span class="ios-card-sub" id="ttlCurrentBadge">180 秒</span>
