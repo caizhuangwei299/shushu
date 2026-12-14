@@ -209,16 +209,21 @@
 
         /* ===== 顶部管理卡片 ===== */
         .admin-header-card {
-            padding: 18px 18px;
-            display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
             background: linear-gradient(150deg, rgba(47, 111, 237, 0.10), rgba(255, 255, 255, 0.55) 58%, rgba(79, 91, 213, 0.06));
             border-color: var(--glass-line);
         }
-        .admin-header-left { display: flex; flex-direction: column; gap: 4px; }
+        .admin-header-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         .admin-header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; display: flex; align-items: center; gap: 6px; }
-        .admin-balance-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+        .admin-balance-row { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
         .admin-balance-row .balance-value { font-weight: 700; color: var(--primary); font-size: 15px; font-variant-numeric: tabular-nums; }
-        .admin-header-right { display: flex; align-items: center; gap: 8px; }
+        .header-notice-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0; }
+        .header-notice-wrap .notice-status { font-size: 11px; }
+        .header-action-btn {
+            padding: 9px 12px; min-height: 38px; font-size: 12.5px; font-weight: 600;
+            border-radius: 13px; white-space: nowrap; flex-shrink: 0;
+        }
 
         /* ===== 按钮 ===== */
         .btn {
@@ -677,6 +682,19 @@
             .notice-preview-wrap { margin: 12px 0; }
             .notice-preview-box { padding: 9px 11px 9px 30px; font-size: 12.5px; min-height: 38px; }
             .config-collapse.is-open { margin-top: 12px; }
+            .header-action-btn { padding: 7px 9px; min-height: 34px; font-size: 11px; border-radius: 11px; }
+            .header-notice-wrap .notice-status { font-size: 10px; }
+            .admin-header-card { gap: 5px; }
+        }
+
+        /* 极窄屏：顶部三栏再收紧，余额行允许折到第二行 */
+        @media (max-width: 360px) {
+            .admin-header-title { font-size: 15px; }
+            .admin-balance-row { font-size: 11.5px; gap: 4px; }
+            .admin-balance-row .balance-value { font-size: 13px; }
+            .header-action-btn { padding: 6px 7px; min-height: 32px; font-size: 10px; }
+            .header-notice-wrap .notice-status { font-size: 9.5px; }
+            .admin-header-card { padding: 9px 10px; gap: 4px; }
         }
 
         /* 单列时不要再叠加横向 gap，避免行距过大 */
@@ -793,10 +811,11 @@
                     </div>
                     <div data-page-node-id="HtbrFFhXjBUSune3D3xLIq" id="balanceError" class="hidden alert alert-error" style="margin-top:4px;padding:4px 8px;font-size:11px"></div>
                 </div>
-                <div class="admin-header-right">
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="openNoticeModal()" style="white-space:nowrap">📢 设置公告</button>
+                <div class="header-notice-wrap">
+                    <button type="button" class="btn btn-secondary header-action-btn" onclick="openNoticeModal()">📢 设置公告</button>
                     <span class="notice-status" id="noticeHomeBadge">未发布</span>
                 </div>
+                <button type="button" class="btn btn-secondary header-action-btn" onclick="logoutAdmin()">🚪 退出登录</button>
             </div>
 
             <div data-page-node-id="lAQ1xyy4BowPXRqIXLUiPg" id="baseConfigCard" class="ios-card is-collapsed">
@@ -992,7 +1011,7 @@
                 <div id="apiSaveResult" class="hidden alert alert-success">✅ API 配置已保存</div>
             </div>
 
-            <!-- 卡片2：修改登录密码（底部）+ 退出登录 -->
+            <!-- 卡片2：修改登录密码（底部） -->
             <div class="ios-card">
                 <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔑</span> 修改登录密码</span><span class="ios-card-sub">只需当前登录密码</span></div>
                 <div class="form-group"><label>当前登录密码</label><input type="password" id="currentLoginPassword" placeholder="请输入当前登录密码"></div>
@@ -1000,9 +1019,6 @@
                 <div class="form-group"><label>确认新登录密码</label><input type="password" id="confirmLoginPassword" placeholder="再输入一次新密码"></div>
                 <button class="btn btn-primary btn-block" onclick="changeLoginPassword()">修改登录密码</button>
                 <div id="loginPasswordResult" class="hidden alert alert-success" style="margin-top:8px;"></div>
-
-                <div class="card-sub-divider"></div>
-                <button class="btn btn-secondary btn-block" onclick="logoutAdmin()">🚪 退出登录</button>
             </div>
         </div>
 
