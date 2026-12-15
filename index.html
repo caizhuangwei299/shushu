@@ -644,7 +644,14 @@
             <div id="timeoutBox" class="hidden">
                 <div class="status-text status-warning" id="timeoutTitle">⏰ 手机号已过期（<span id="timeoutTtlText">180</span>秒未收到验证码）</div>
                 <p class="text-tertiary" style="margin-top: 8px;" id="timeoutDesc">号码已自动释放，请重新获取新号码</p>
-                <button class="btn btn-primary" onclick="getPhone()" id="getPhoneBtnTimeout" style="margin-top: 16px;">重新获取手机号</button>
+                <div id="timeoutModeWrap" class="hidden">
+                    <div class="mode-switch-label">再次接码方式</div>
+                    <div class="mode-switch" id="timeoutModeSwitch">
+                        <button type="button" class="seg active" data-mode="same" onclick="setReuseMode('same')">🔁 沿用同号</button>
+                        <button type="button" class="seg" data-mode="new" onclick="setReuseMode('new')">🆕 换新号码</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="continueFromTimeout()" id="getPhoneBtnTimeout" style="margin-top: 6px;">重新获取手机号</button>
             </div>
 
             <!-- ===== 已完成状态：手机号 + 验证码 ===== -->
@@ -724,8 +731,8 @@
             'use strict';
 
             const API_BASE = '/api/order';
-            const POLL_INTERVAL = 4000;
-            const MAX_RETRIES = 46;
+            const POLL_INTERVAL = 6000;
+            const MAX_RETRIES = 31;
             const DEFAULT_TTL = 180;
 
             let currentTtl = DEFAULT_TTL;
@@ -777,6 +784,8 @@
             const continueBtn = document.getElementById('continueBtn');
             const continueHint = document.getElementById('continueHint');
             const modeSwitch = document.getElementById('modeSwitch');
+            const timeoutModeSwitch = document.getElementById('timeoutModeSwitch');
+            const timeoutModeWrap = document.getElementById('timeoutModeWrap');
             const timeoutDesc = document.getElementById('timeoutDesc');
 
             // ===== 收到验证码弹窗 =====
@@ -946,9 +955,11 @@
             }
 
             function renderModeSwitch() {
-                if (!modeSwitch) return;
-                modeSwitch.querySelectorAll('.seg').forEach(function(btn) {
-                    btn.classList.toggle('active', btn.getAttribute('data-mode') === currentReuseMode);
+                [modeSwitch, timeoutModeSwitch].forEach(function(sw) {
+                    if (!sw) return;
+                    sw.querySelectorAll('.seg').forEach(function(btn) {
+                        btn.classList.toggle('active', btn.getAttribute('data-mode') === currentReuseMode);
+                    });
                 });
             }
 
@@ -958,7 +969,20 @@
                 renderModeSwitch();
                 // 刷新按钮文案/提示（沿用当前显示的号码）
                 renderContinue(currentReusePhone || currentPhone || '');
+                refreshTimeoutUI();
             };
+
+            // 过期界面：同步模式选择显隐 + 按钮文案（多次接码且还有次数时才显示选择）
+            function refreshTimeoutUI() {
+                const remaining = Math.max(0, currentMaxRecv - currentRecvCount);
+                const multi = currentMaxRecv >= 2 && currentRecvCount > 0 && remaining > 0;
+                if (timeoutModeWrap) timeoutModeWrap.classList.toggle('hidden', !multi);
+                if (getPhoneBtnTimeout) {
+                    getPhoneBtnTimeout.textContent = multi
+                        ? (currentReuseMode === 'new' ? '🆕 换新号码继续接码' : '🔁 沿用同号继续接码')
+                        : '重新获取手机号';
+                }
+            }
 
             function renderReuseChip() {
                 if (!reuseChip) return;
@@ -1092,18 +1116,85 @@
                 showUI('timeout');
 
                 const remaining = Math.max(0, currentMaxRecv - currentRecvCount);
-                if (currentMaxRecv >= 2 && currentRecvCount > 0 && remaining > 0) {
+                const multi = currentMaxRecv >= 2 && currentRecvCount > 0 && remaining > 0;
+                if (multi) {
                     if (timeoutDesc) {
                         timeoutDesc.textContent = currentReuseMode === 'new'
                             ? `号码已过期，可换新号码继续接码（已接 ${currentRecvCount}/${currentMaxRecv} 次，剩余 ${remaining} 次）。`
                             : `原号码已保留，可继续使用同一号码接码（已接 ${currentRecvCount}/${currentMaxRecv} 次，剩余 ${remaining} 次）。`;
                     }
-                    if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = currentReuseMode === 'new' ? '🆕 换新号码继续接码' : '🔁 继续使用原号码';
                 } else {
                     if (timeoutDesc) timeoutDesc.textContent = '号码已自动释放，请重新获取新号码';
-                    if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = '重新获取手机号';
                 }
+                refreshTimeoutUI();
                 setStatus('手机号已过期，可重新获取', 'warning');
+            }
+
+            // 过期界面点继续：重置运行状态，带用户选的模式重新取号
+            window.continueFromTimeout = function() {
+                if (isGettingPhone || isOrderLocked) return;
+                isOrderDone = false;
+                isOrderExpired = false;
+                hasShownCodeModal = false;
+                pollAttempts = 0;
+                if (continueBox) continueBox.classList.add('hidden');
+                getPhone();
+            };
+
+            let pollBusy = false;
+
+            async function pollTick() {
+                if (isOrderDone || isOrderLocked || isOrderExpired) { stopAllTimers(); return; }
+                if (pollBusy) return;
+                // 页面切到后台时暂停轮询（避免白白消耗额度），回到前台会立即补查一次
+                if (document.hidden) return;
+
+                pollBusy = true;
+                pollAttempts++;
+                updatePollIndicator();
+
+                try {
+                    // 【请求优化】一次 getSMS 同时拿到订单状态与验证码，替代原来 status + getSMS 两次请求
+                    const sms = await apiCall('getSMS');
+                    if (sms.ttl) updateTtlText(sms.ttl);
+                    applyReuseInfo(sms);
+
+                    if (sms.status === 'expired') {
+                        handleExpired();
+                        return;
+                    }
+
+                    if (sms.status === 'released' || sms.status === 'invalid') {
+                        isOrderLocked = true;
+                        stopAllTimers();
+                        showUI('locked');
+                        return;
+                    }
+
+                    if (sms.status === 'done' && sms.code) {
+                        handleGotCode(sms.phone, sms.code, sms);
+                        return;
+                    }
+
+                    if (pollAttempts >= MAX_RETRIES) {
+                        stopAllTimers();
+                        enableGetButtons();
+                        showUI('timeout');
+                        setStatus('验证码等待超时，请尝试重新获取', 'warning');
+                    }
+
+                } catch (error) {
+                    console.error('[轮询异常]', error);
+                    if (error.status === 403 || error.status === 404 || error.message.includes('释放') || error.message.includes('失效')) {
+                        isOrderLocked = true;
+                        stopAllTimers();
+                        showUI('locked');
+                        return;
+                    }
+                    setStatus('检测网络中，继续等待...', 'warning');
+                } finally {
+                    pollBusy = false;
+                }
             }
 
             function startPolling() {
@@ -1111,68 +1202,13 @@
                 pollAttempts = 0;
                 updatePollIndicator();
 
-                pollingTimer = setInterval(async () => {
-                    if (isOrderDone || isOrderLocked || isOrderExpired) { stopAllTimers(); return; }
-
-                    pollAttempts++;
-                    updatePollIndicator();
-
-                    try {
-                        const statusData = await apiCall('status');
-                        if (statusData.ttl) updateTtlText(statusData.ttl);
-                        applyReuseInfo(statusData);
-
-                        if (statusData.status === 'expired') {
-                            handleExpired();
-                            return;
-                        }
-
-                        if (statusData.status === 'released' || statusData.status === 'invalid') {
-                            isOrderLocked = true;
-                            stopAllTimers();
-                            showUI('locked');
-                            return;
-                        }
-
-                        if (statusData.status === 'done' && statusData.code) {
-                            handleGotCode(statusData.phone, statusData.code, statusData);
-                            return;
-                        }
-
-                        if (statusData.status === 'active') {
-                            const sms = await apiCall('getSMS');
-                            if (sms.ttl) updateTtlText(sms.ttl);
-                            applyReuseInfo(sms);
-
-                            if (sms.status === 'expired') {
-                                handleExpired();
-                                return;
-                            }
-                            if (sms.status === 'done' && sms.code) {
-                                handleGotCode(statusData.phone, sms.code, sms);
-                                return;
-                            }
-                        }
-
-                        if (pollAttempts >= MAX_RETRIES) {
-                            stopAllTimers();
-                            enableGetButtons();
-                            showUI('timeout');
-                            setStatus('验证码等待超时，请尝试重新获取', 'warning');
-                        }
-
-                    } catch (error) {
-                        console.error('[轮询异常]', error);
-                        if (error.status === 403 || error.status === 404 || error.message.includes('释放') || error.message.includes('失效')) {
-                            isOrderLocked = true;
-                            stopAllTimers();
-                            showUI('locked');
-                            return;
-                        }
-                        setStatus('检测网络中，继续等待...', 'warning');
-                    }
-                }, POLL_INTERVAL);
+                pollingTimer = setInterval(pollTick, POLL_INTERVAL);
             }
+
+            // 页面从后台切回时立即补查一次，避免后台暂停期间错过验证码
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden && pollingTimer) pollTick();
+            });
 
             window.getPhone = async function() {
                 if (isOrderDone || isGettingPhone || isOrderLocked) return;

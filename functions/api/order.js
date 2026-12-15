@@ -1593,6 +1593,7 @@ export async function onRequest(context) {
         if (!order) return jsonResponse({ error: '订单不存在' }, 404);
 
         const reuse = resolveReuse(order.filters);
+        const ttlSec = resolveTtlSec(order.filters);
 
         if (order.status === 'active' && order.expire && Date.now() >= order.expire) {
           if (reuse.multi && reuse.canReuse) {
@@ -1601,17 +1602,22 @@ export async function onRequest(context) {
             await DB.prepare(
               "UPDATE orders SET status = 'expired', expire = NULL, code = NULL WHERE oid = ?"
             ).bind(oid).run();
-            return jsonResponse({ status: 'expired', code: null, phone: order.phone, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
+            return jsonResponse({ status: 'expired', code: null, phone: order.phone, expire: null, ttl: ttlSec, ...reusePayload(order) });
           }
           await releaseOrderPhone(order, oid);
           await DB.prepare(
             "UPDATE orders SET status = 'expired', phone = NULL, expire = NULL WHERE oid = ?"
           ).bind(oid).run();
-          return jsonResponse({ status: 'expired', code: null, ttl: resolveTtlSec(order.filters), ...reusePayload(order) });
+          return jsonResponse({ status: 'expired', code: null, phone: null, expire: null, ttl: ttlSec, ...reusePayload(order) });
+        }
+
+        // 【请求优化】非 active 状态直接返回完整订单信息（原来前端要再单独请求一次 status）
+        if (order.status !== 'active') {
+          const safePhone = (isValidPhoneNumber(order.phone) && !isDemoPhone(order.phone)) ? order.phone : null;
+          return jsonResponse({ ...publicOrder(order), phone: safePhone, ttl: ttlSec, ...reusePayload(order) });
         }
 
         if (!order.phone) return jsonResponse({ error: '订单不存在' }, 404);
-        if (order.status !== 'active') return jsonResponse({ status: order.status, code: order.code || null, ...reusePayload(order) });
 
         const orderSid = resolveOrderSid(order).sid;
         if (!orderSid) return sidMissingResponse();
@@ -1623,6 +1629,7 @@ export async function onRequest(context) {
         } catch (e) {
           return jsonResponse({
             code: null, status: 'active',
+            phone: order.phone, expire: order.expire, ttl: ttlSec,
             smsError: '接码平台返回了非 JSON 内容（HTTP ' + smsResp.status + '）',
             debug: platformDebug({ action: 'getMessage', httpStatus: smsResp.status, parseError: String(e.message || e) }),
             ...reusePayload(order)
@@ -1649,6 +1656,7 @@ export async function onRequest(context) {
               const maxReached = nextCount >= reuse.maxRecv;
               return jsonResponse({
                 code: match[1], status: 'done',
+                phone: order.phone, expire: null, ttl: ttlSec,
                 maxRecv: reuse.maxRecv,
                 recvCount: nextCount,
                 remaining: Math.max(0, reuse.maxRecv - nextCount),
@@ -1663,7 +1671,7 @@ export async function onRequest(context) {
         const smsDebugPayload = (smsData && smsData.code != 0)
           ? { smsDebug: platformDebug({ action: 'getMessage', platformCode: smsData.code, platformMsg: smsData.msg || '', raw: smsData }) }
           : {};
-        return jsonResponse({ code: null, status: 'active', ...reusePayload(order), ...smsDebugPayload });
+        return jsonResponse({ code: null, status: 'active', phone: order.phone, expire: order.expire, ttl: ttlSec, ...reusePayload(order), ...smsDebugPayload });
       }
 
       case 'setPhone': {

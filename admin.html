@@ -1335,7 +1335,8 @@
                     window.loadActiveOrders(true);
                     
                     if (!window.recordPollingTimer) {
-                        window.recordPollingTimer = setInterval(() => { window.loadActiveOrders(true); }, 2000);
+                        // 【请求优化】2 秒 → 6 秒轮询，且页面在后台时暂停，省下大量额度
+                        window.recordPollingTimer = setInterval(() => { if (!document.hidden) window.loadActiveOrders(true); }, 6000);
                     }
                 } else if (targetId === 'tab-dashboard') {
                     if (typeof window.loadDashboard === 'function') window.loadDashboard(true);
@@ -1346,6 +1347,13 @@
                     }
                 }
             };
+
+            // 页面从后台切回时立即刷新一次（记录页轮询在后台会跳过）
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden && window.recordPollingTimer && typeof window.loadActiveOrders === 'function') {
+                    window.loadActiveOrders(true);
+                }
+            });
 
             // ===== iOS 风格折叠：按真实高度做动画，缓动带减速尾（不靠 max-height 猜值） =====
             const COLLAPSE_DURATION = 420;
@@ -2683,7 +2691,7 @@
                     stopBatchPolling();
                     batchPollTicks = 0;
                     pollBatchTick();
-                    window.batchPollTimer = setInterval(pollBatchTick, 4000);
+                    window.batchPollTimer = setInterval(pollBatchTick, 6000);
                 }
 
                 function sleep(ms) {
@@ -2736,10 +2744,11 @@
                 }
 
                 async function pollBatchTick() {
+                    if (document.hidden) return; // 后台暂停，回到前台立即补查
                     const pending = window.batchItems.filter(i => i.phone && !i.code && !i.error);
                     if (pending.length === 0) { stopBatchPolling(); return; }
                     batchPollTicks++;
-                    if (batchPollTicks > 300) { stopBatchPolling(); return; } // 约 20 分钟
+                    if (batchPollTicks > 200) { stopBatchPolling(); return; } // 约 20 分钟
 
                     let changed = false;
                     for (const item of pending) {
