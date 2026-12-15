@@ -218,6 +218,25 @@
         #continueBox .btn-primary { font-size: 15px; padding: 14px 12px; }
         #continueHint { margin-top: 10px; font-size: 12.5px; color: var(--text-tertiary); line-height: 1.5; }
 
+        /* 继续接码：号码策略分段选择 */
+        .mode-switch-label { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 7px; font-weight: 600; }
+        .mode-switch {
+            display: flex; gap: 4px; padding: 4px; margin-bottom: 12px;
+            background: var(--glass-1); border: 0.5px solid var(--glass-stroke);
+            border-radius: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+        .mode-switch .seg {
+            flex: 1; min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 5px;
+            border: none; border-radius: 10px; background: transparent; cursor: pointer;
+            font-family: var(--font); font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+            transition: all 0.25s var(--ease-ios, ease); -webkit-tap-highlight-color: transparent;
+        }
+        .mode-switch .seg.active {
+            background: var(--glass-3); color: var(--primary);
+            box-shadow: 0 2px 8px rgba(24,38,68,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
+        }
+        .mode-switch .seg:active { transform: scale(0.97); }
+
         .btn {
             display: inline-flex;
             align-items: center;
@@ -650,7 +669,12 @@
 
                 <!-- 多次接码：还有剩余次数时显示“继续接码” -->
                 <div id="continueBox" class="hidden">
-                    <button class="btn btn-primary" onclick="continueRecv()" id="continueBtn">🔁 继续接码（同一号码）</button>
+                    <div class="mode-switch-label">再次接码方式</div>
+                    <div class="mode-switch" id="modeSwitch">
+                        <button type="button" class="seg active" data-mode="same" onclick="setReuseMode('same')">🔁 沿用同号</button>
+                        <button type="button" class="seg" data-mode="new" onclick="setReuseMode('new')">🆕 换新号码</button>
+                    </div>
+                    <button class="btn btn-primary" onclick="continueRecv()" id="continueBtn">🔁 继续接码</button>
                     <p id="continueHint"></p>
                 </div>
 
@@ -721,6 +745,7 @@
             let currentMaxRecv = 1;
             let currentRecvCount = 0;
             let currentReusePhone = '';
+            let currentReuseMode = 'same';   // same=沿用同号 / new=换新号（买家可临时切换）
 
             const noOrderView = document.getElementById('noOrderView');
             const orderView = document.getElementById('orderView');
@@ -751,6 +776,7 @@
             const continueBox = document.getElementById('continueBox');
             const continueBtn = document.getElementById('continueBtn');
             const continueHint = document.getElementById('continueHint');
+            const modeSwitch = document.getElementById('modeSwitch');
             const timeoutDesc = document.getElementById('timeoutDesc');
 
             // ===== 收到验证码弹窗 =====
@@ -904,15 +930,35 @@
                 if (typeof data.reusePhone === 'string' && data.reusePhone) {
                     currentReusePhone = data.reusePhone;
                 }
+                // 订单默认号码策略：买家未主动切换时跟随订单设置
+                if (typeof data.mode === 'string' && (data.mode === 'same' || data.mode === 'new')) {
+                    if (!window.__reuseModeTouched) currentReuseMode = data.mode;
+                }
                 renderReuseChip();
 
                 const cdHint = document.getElementById('countdownHint');
                 if (cdHint) {
                     cdHint.textContent = (currentMaxRecv >= 2 && currentRecvCount > 0)
-                        ? '倒计时结束后号码保留，可继续用同号接码'
+                        ? (currentReuseMode === 'new' ? '倒计时结束后可换新号码继续接码' : '倒计时结束后号码保留，可继续用同号接码')
                         : '倒计时结束号码将自动释放';
                 }
+                renderModeSwitch();
             }
+
+            function renderModeSwitch() {
+                if (!modeSwitch) return;
+                modeSwitch.querySelectorAll('.seg').forEach(function(btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-mode') === currentReuseMode);
+                });
+            }
+
+            window.setReuseMode = function(mode) {
+                currentReuseMode = (mode === 'new') ? 'new' : 'same';
+                window.__reuseModeTouched = true;
+                renderModeSwitch();
+                // 刷新按钮文案/提示（沿用当前显示的号码）
+                renderContinue(currentReusePhone || currentPhone || '');
+            };
 
             function renderReuseChip() {
                 if (!reuseChip) return;
@@ -934,10 +980,16 @@
                 if (currentMaxRecv >= 2 && remaining > 0) {
                     const num = phone || currentReusePhone || currentPhone || '';
                     continueBox.classList.remove('hidden');
-                    continueBtn.textContent = num
-                        ? `🔁 继续接码（沿用 ${num}，剩余 ${remaining} 次）`
-                        : `🔁 继续接码（沿用同一号码，剩余 ${remaining} 次）`;
-                    continueHint.textContent = '继续接码将沿用上方手机号，无需重新分配号码。';
+                    renderModeSwitch();
+                    if (currentReuseMode === 'new') {
+                        continueBtn.textContent = `🆕 换新号码继续接码（剩余 ${remaining} 次）`;
+                        continueHint.textContent = '点击后系统会分配一个新号码，本次接码照常计入次数。';
+                    } else {
+                        continueBtn.textContent = num
+                            ? `🔁 继续接码（沿用 ${num}，剩余 ${remaining} 次）`
+                            : `🔁 继续接码（沿用同一号码，剩余 ${remaining} 次）`;
+                        continueHint.textContent = '继续接码将沿用上方手机号，无需重新分配号码。';
+                    }
                 } else {
                     continueBox.classList.add('hidden');
                 }
@@ -1042,9 +1094,11 @@
                 const remaining = Math.max(0, currentMaxRecv - currentRecvCount);
                 if (currentMaxRecv >= 2 && currentRecvCount > 0 && remaining > 0) {
                     if (timeoutDesc) {
-                        timeoutDesc.textContent = `原号码已保留，可继续使用同一号码接码（已接 ${currentRecvCount}/${currentMaxRecv} 次，剩余 ${remaining} 次）。`;
+                        timeoutDesc.textContent = currentReuseMode === 'new'
+                            ? `号码已过期，可换新号码继续接码（已接 ${currentRecvCount}/${currentMaxRecv} 次，剩余 ${remaining} 次）。`
+                            : `原号码已保留，可继续使用同一号码接码（已接 ${currentRecvCount}/${currentMaxRecv} 次，剩余 ${remaining} 次）。`;
                     }
-                    if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = '🔁 继续使用原号码';
+                    if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = currentReuseMode === 'new' ? '🆕 换新号码继续接码' : '🔁 继续使用原号码';
                 } else {
                     if (timeoutDesc) timeoutDesc.textContent = '号码已自动释放，请重新获取新号码';
                     if (getPhoneBtnTimeout) getPhoneBtnTimeout.textContent = '重新获取手机号';
@@ -1131,7 +1185,7 @@
                 setStatus('正在获取手机号...', 'info');
 
                 try {
-                    const data = await apiCall('getPhone');
+                    const data = await apiCall('getPhone', { reuseMode: currentReuseMode });
                     if (data.ttl) updateTtlText(data.ttl);
                     applyReuseInfo(data);
 
@@ -1145,6 +1199,8 @@
                     startCountdown(data.expire);
                     if (data.reuseFailed) {
                         setStatus('原号码已失效，已为你分配新号码', 'warning');
+                    } else if (data.swappedToNew) {
+                        setStatus('已为你分配新号码，正在等待验证码...', 'info');
                     } else if (data.reused) {
                         setStatus('已沿用原号码，正在等待验证码...', 'info');
                     } else {

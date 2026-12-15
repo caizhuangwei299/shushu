@@ -16,7 +16,18 @@ function resolveTtlSec(filters) {
 const DEFAULT_MAX_RECV = 1;
 const MAX_MAX_RECV = 20;
 
-function resolveReuse(filters) {
+// reuseMode：多次接码时的号码策略
+//   same（默认，兼容历史订单）= 第 2 次起沿用同一号码
+//   new  = 第 2 次起每轮换一个新号码（旧号在平台下架时不再卡住）
+// modeOverride：买家可在用户端临时切换本次策略（仅对多次接码订单生效）
+function resolveReuseMode(filters, modeOverride) {
+  const requested = String(modeOverride || '').trim().toLowerCase();
+  if (requested === 'new' || requested === 'same') return requested;
+  const stored = String((filters && filters.reuseMode) || '').trim().toLowerCase();
+  return stored === 'new' ? 'new' : 'same';
+}
+
+function resolveReuse(filters, modeOverride) {
   const f = filters || {};
   let maxRecv = parseInt(f.maxRecv, 10);
   if (!Number.isFinite(maxRecv) || maxRecv < 2) maxRecv = DEFAULT_MAX_RECV;
@@ -24,26 +35,34 @@ function resolveReuse(filters) {
   let recvCount = parseInt(f.recvCount, 10);
   if (!Number.isFinite(recvCount) || recvCount < 0) recvCount = 0;
   const reusePhone = typeof f.reusePhone === 'string' ? f.reusePhone : '';
+  const mode = resolveReuseMode(f, modeOverride);
+  const multi = maxRecv >= 2;
+  // 是否还能继续接码（只看次数，与号码策略无关）——两种模式接码成功都要扣次数
+  const canContinue = multi && recvCount > 0 && recvCount < maxRecv;
   return {
     maxRecv,
     recvCount,
     remaining: Math.max(0, maxRecv - recvCount),
     reusePhone,
-    multi: maxRecv >= 2,
-    // 仅当已成功接过码、还有剩余次数且保留了号码时才复用
-    canReuse: maxRecv >= 2 && recvCount > 0 && recvCount < maxRecv && !!reusePhone
+    mode,
+    multi,
+    canContinue,
+    // 沿用同号：仅 same 模式且有缓存号码时才复用
+    canReuse: canContinue && mode === 'same' && !!reusePhone
   };
 }
 
 // 返回给前端的复用信息
-function reusePayload(order) {
-  const r = resolveReuse(order && order.filters);
+function reusePayload(order, modeOverride) {
+  const r = resolveReuse(order && order.filters, modeOverride);
   return {
     maxRecv: r.maxRecv,
     recvCount: r.recvCount,
     remaining: r.remaining,
     multi: r.multi,
-    reusePhone: r.multi ? r.reusePhone : ''
+    mode: r.mode,
+    canContinue: r.canContinue,
+    reusePhone: r.multi && r.mode === 'same' ? r.reusePhone : ''
   };
 }
 
@@ -737,11 +756,14 @@ export async function onRequest(context) {
           ? Math.min(MAX_TTL_SEC, Math.max(MIN_TTL_SEC, parseInt(ttlRaw, 10)))
           : DEFAULT_TTL_SEC;
 
-        // 多次接码：maxRecv >= 2 时，第 2 次起固定沿用同一号码
+        // 多次接码：maxRecv >= 2 时，第 2 次起可继续接码
         const maxRecvRaw = url.searchParams.get('maxRecv');
         let maxRecv      = parseInt(maxRecvRaw, 10);
         if (!Number.isFinite(maxRecv) || maxRecv < 1) maxRecv = DEFAULT_MAX_RECV;
         if (maxRecv > MAX_MAX_RECV) maxRecv = MAX_MAX_RECV;
+        // 号码策略：new=每轮换新号，same（默认）=沿用同号。未传时默认 same 兼容历史行为。
+        const reuseModeRaw = String(url.searchParams.get('reuseMode') || '').trim().toLowerCase();
+        const reuseMode = reuseModeRaw === 'new' ? 'new' : 'same';
 
         const createdAt = Date.now();
         const newOrder = {
@@ -752,11 +774,11 @@ export async function onRequest(context) {
           fromPool: false,
           createdAt,
           // sidLocked 只是标记「此订单的项目ID已在创建时固化」，取号逻辑以 order.sid 为准
-          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, recvCount: 0, reusePhone: '', sidLocked: true }
+          filters: { ascription, paragraph, exclude, isp, province, uid, ttl, maxRecv, reuseMode, recvCount: 0, reusePhone: '', sidLocked: true }
         };
 
         await saveOrder(oid, newOrder);
-        return jsonResponse({ success: true, maxRecv });
+        return jsonResponse({ success: true, maxRecv, reuseMode });
       }
 
       case 'generateCard': {
@@ -1247,23 +1269,40 @@ export async function onRequest(context) {
         if (!order) return jsonResponse({ error: '订单不存在或已失效' }, 404);
         if (order.status === 'released') return jsonResponse({ error: '订单已被管理员释放' }, 403);
 
-        const reuse = resolveReuse(order.filters);
+        // 买家可在用户端临时切换本次号码策略（same 沿用同号 / new 换新号）
+        const reuseModeOverride = url.searchParams.get('reuseMode');
+        const reuse = resolveReuse(order.filters, reuseModeOverride);
 
-        // 已完成：仅当还有剩余接码次数时允许继续（沿用同一号码）
-        if (order.status === 'done' && !(reuse.multi && reuse.canReuse)) {
+        // 已完成：只要还剩接码次数就允许继续（同号/换号两种模式都放行）
+        if (order.status === 'done' && !reuse.canContinue) {
           return jsonResponse({
             error: reuse.multi ? '本链接接码次数已用完' : '订单已完成',
-            ...reusePayload(order)
+            ...reusePayload(order, reuseModeOverride)
           }, 403);
         }
 
-        // 已过期：多次接码则保留号码等待复用，否则按原逻辑重置
+        // 已过期：沿用同号模式保留号码等待复用；换号模式按原逻辑重置取新号
         if (order.status === 'expired') {
-          if (!(reuse.multi && reuse.canReuse)) {
+          if (!reuse.canReuse) {
             order.status = 'new'; order.phone = null; order.expire = null; order.code = null; order.fromPool = false;
             order.filters = Object.assign({}, order.filters, { reusePhone: '' });
             await saveOrder(oid, order);
           }
+        }
+
+        // 【换号模式】已接过码且还有次数：先释放上一轮号码，再回到 new 重新取号
+        // recvCount 不清零 —— 无论同号还是换号，接码成功都照常扣次数
+        let swappedToNew = false;
+        if (reuse.mode === 'new' && order.status === 'done' && reuse.canContinue) {
+          swappedToNew = true;
+          await releaseOrderPhone(order, oid);
+          order.status = 'new';
+          order.phone = null;
+          order.expire = null;
+          order.code = null;
+          order.fromPool = false;
+          order.filters = Object.assign({}, order.filters, { reusePhone: '' });
+          await saveOrder(oid, order);
         }
 
         // 进行中且未到期：直接返回当前号码，不重复占用
@@ -1368,7 +1407,7 @@ export async function onRequest(context) {
 
         const reuseExtra = reuseFailed
           ? { reuseFailed: true, reuseMsg: '原号码已无法继续接码，已为你分配新号码' }
-          : {};
+          : (swappedToNew ? { swappedToNew: true } : {});
 
         if (order.assignedPhone) {
           const reqUrl = `https://${HAOZHU.server}/sms/?api=getPhone&token=${tokenStr}&sid=${orderSid}&phone=${encodeURIComponent(order.assignedPhone)}`;

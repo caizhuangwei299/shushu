@@ -715,6 +715,26 @@
         .order-create-card .copy-hint { margin: 7px 0 4px; }
         .order-create-card .order-link-box { margin: 7px 0; }
 
+        /* ===== 号码策略分段控件 ===== */
+        .reuse-switch {
+            display: flex; gap: 4px; padding: 4px; margin-top: 5px;
+            background: var(--glass-1); border: 0.5px solid var(--glass-stroke);
+            border-radius: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+        .reuse-switch .seg {
+            flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px;
+            border: none; border-radius: 10px; background: transparent; cursor: pointer;
+            font-family: var(--font); font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+            white-space: nowrap;
+            transition: all 0.25s var(--ease-ios); -webkit-tap-highlight-color: transparent;
+        }
+        .reuse-switch .seg.active {
+            background: var(--glass-3); color: var(--primary);
+            box-shadow: 0 2px 8px rgba(24,38,68,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
+        }
+        .reuse-switch .seg:active { transform: scale(0.97); }
+        .reuse-switch.is-disabled { opacity: 0.5; pointer-events: none; }
+
         /* ===== 数据看板卡片 ===== */
         .dash-card { padding: 12px 12px 13px; }
         .dash-card .ios-card-header { margin-bottom: 9px; }
@@ -945,11 +965,18 @@
                     <div class="form-group">
                         <div class="label-row">
                             <label>多次接码</label>
-                            <span class="hint-inline">≥2 沿用同号</span>
+                            <span class="hint-inline">≥2 开启多次</span>
                         </div>
                         <div class="batch-row">
                             <input type="number" id="customMaxRecv" min="1" max="20" value="1" placeholder="1 = 单次接码">
                             <button class="btn btn-primary" onclick="saveMaxRecvSetting()">保存</button>
+                        </div>
+                    </div>
+                    <div class="form-group" id="reuseModeGroup" style="grid-column:1 / -1; margin-top:2px;">
+                        <label>默认接码方式（多次接码时）</label>
+                        <div class="reuse-switch" id="reuseSwitch">
+                            <button type="button" class="seg active" data-mode="same" onclick="setReuseMode('same')">🔁 沿用同号</button>
+                            <button type="button" class="seg" data-mode="new" onclick="setReuseMode('new')">🆕 换新号</button>
                         </div>
                     </div>
                 </div>
@@ -1551,6 +1578,7 @@
                 const CONFIG_KEY = 'hao_admin_config';
                 const TTL_KEY = 'hao_admin_ttl';
                 const MAXRECV_KEY = 'hao_admin_maxrecv';
+                const REUSEMODE_KEY = 'hao_admin_reusemode';
                 const DEFAULT_CONFIG = { apiUser: '', apiPass: '', sid: '', ascription: '', paragraph: '', exclude: '', uid: '', customNotice: '' };
 
                 function getStoredConfig() {
@@ -1609,6 +1637,13 @@
                     return n;
                 }
 
+                function getStoredReuseMode() {
+                    try {
+                        const v = String(localStorage.getItem(REUSEMODE_KEY) || '').trim().toLowerCase();
+                        return v === 'new' ? 'new' : 'same';
+                    } catch (e) { return 'same'; }
+                }
+
                 function updateTtlBadge(sec) {
                     const badge = document.getElementById('ttlCurrentBadge');
                     if (!badge) return;
@@ -1629,11 +1664,50 @@
                     const el = document.getElementById('customMaxRecv');
                     const n = getStoredMaxRecv();
                     if (el) el.value = n;
+                    updateReuseModeGroup();
                     const ttlEl = document.getElementById('customOrderTtl');
                     let sec = parseInt(ttlEl && ttlEl.value, 10);
                     if (!Number.isFinite(sec)) sec = 180;
                     updateTtlBadge(sec);
                 }
+
+                function renderReuseSwitch() {
+                    const sw = document.getElementById('reuseSwitch');
+                    if (!sw) return;
+                    const mode = getStoredReuseMode();
+                    sw.querySelectorAll('.seg').forEach(function(btn) {
+                        btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+                    });
+                }
+
+                function updateReuseModeGroup() {
+                    const group = document.getElementById('reuseModeGroup');
+                    if (!group) return;
+                    // 单次接码时策略无意义，置灰但保留显示，让用户知道有这个功能
+                    const multi = getStoredMaxRecv() >= 2;
+                    group.style.opacity = multi ? '1' : '0.5';
+                    const sw = document.getElementById('reuseSwitch');
+                    if (sw) sw.classList.toggle('is-disabled', !multi);
+                    renderReuseSwitch();
+                }
+
+                window.setReuseMode = function(mode) {
+                    if (getStoredMaxRecv() < 2) {
+                        showToast('⚠️ 先把「多次接码」设为 2 以上');
+                        return;
+                    }
+                    const v = (mode === 'new') ? 'new' : 'same';
+                    try {
+                        localStorage.setItem(REUSEMODE_KEY, v);
+                    } catch (e) {
+                        showToast('⚠️ 保存失败：' + e.message);
+                        return;
+                    }
+                    renderReuseSwitch();
+                    showToast(v === 'new'
+                        ? '✅ 新订单默认换新号码（买家仍可改沿用同号）'
+                        : '✅ 新订单默认沿用同号（买家仍可改换新号码）');
+                };
 
                 window.saveMaxRecvSetting = function() {
                     const el = document.getElementById('customMaxRecv');
@@ -1653,7 +1727,8 @@
                     let sec = parseInt(ttlEl && ttlEl.value, 10);
                     if (!Number.isFinite(sec)) sec = 180;
                     updateTtlBadge(sec);
-                    showToast(n >= 2 ? `✅ 已设置：每个链接可接码 ${n} 次（同一号码）` : '✅ 已设置为单次接码');
+                    updateReuseModeGroup();
+                    showToast(n >= 2 ? `✅ 已设置：每个链接可接码 ${n} 次` : '✅ 已设置为单次接码');
                 };
 
                 window.saveTtlSetting = function() {
@@ -1940,7 +2015,10 @@
                         apiUrl += `&ttl=${ttlSec}`;
                     }
                     const maxRecv = getStoredMaxRecv();
-                    if (maxRecv >= 2) apiUrl += `&maxRecv=${maxRecv}`;
+                    if (maxRecv >= 2) {
+                        apiUrl += `&maxRecv=${maxRecv}`;
+                        apiUrl += `&reuseMode=${encodeURIComponent(getStoredReuseMode())}`;
+                    }
                     if (specifiedPhone) {
                         apiUrl += `&phone=${encodeURIComponent(specifiedPhone)}`;
                     } else {
