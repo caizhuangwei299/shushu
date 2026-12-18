@@ -863,7 +863,9 @@
         @media (max-width: 959px) {
             #tab-receive.active { display: flex; flex-direction: column; }
             #tab-receive.active > *,
-            #tab-receive.active .recv-left > * { flex: 0 0 auto; }
+            #tab-receive.active .recv-left > * { flex: 0 0 auto; margin-bottom: 10px; }
+            /* 释放/拉黑卡是视觉最后一张，不需要底部间距；其余卡片（含 DOM 里排最后的订单创建卡）统一 10px */
+            #tab-receive.active .recv-left > :last-child { margin-bottom: 0; }
             #tab-receive > .recv-left { display: contents; }
             #tab-receive > .admin-header-card { order: 1; }
             #tab-receive > .notice-home-btn { order: 2; }
