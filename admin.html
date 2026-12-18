@@ -1157,6 +1157,26 @@
                 <div id="apiSaveResult" class="hidden alert alert-success">✅ API 配置已保存</div>
             </div>
 
+            <!-- 卡片：接口线路（CF 中转 / 直连备用线路） -->
+            <div class="ios-card">
+                <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🌐</span> 接口线路</span><span class="ios-card-sub">中转 / 直连备用</span></div>
+
+                <div class="reuse-switch" id="lineSwitch">
+                    <button type="button" class="seg active" data-line="cf" onclick="setLineMode('cf')">☁️ CF 中转</button>
+                    <button type="button" class="seg" data-line="backup" onclick="setLineMode('backup')">⚡ 直连备用</button>
+                </div>
+                <div class="form-group" style="margin-top:9px;">
+                    <label>备用线路地址（直连）</label>
+                    <input type="text" id="lineBackupBase" placeholder="https://api.example.com/api/order" autocomplete="off" spellcheck="false">
+                    <div style="margin-top:5px;font-size:11px;line-height:1.55;color:var(--text-tertiary);">
+                        填另一条通达同一套数据的后端地址（自建服务器 / 国内反代 / 另一入口），以 <code>/api/order</code> 结尾。<br>
+                        选「直连备用」后，买家页和后台的接口请求都改走该地址；该线路连不上或返回 429/5xx 时自动退回 CF 中转，不会白屏。
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="saveLineConfig()">保存线路设置</button>
+                <div id="lineSaveResult" class="hidden alert alert-success" style="margin-top:8px;">✅ 线路设置已保存</div>
+            </div>
+
             <!-- 卡片2：修改登录密码（底部） -->
             <div class="ios-card">
                 <div class="ios-card-header"><span class="ios-card-title"><span class="emoji">🔑</span> 修改登录密码</span><span class="ios-card-sub">只需当前登录密码</span></div>
@@ -1182,9 +1202,85 @@
         (function() {
             'use strict';
 
-            const API_BASE = '/api/order';
             const PAGE_SIZE = 20;
             const ADMIN_KEY_STORAGE = 'hao_admin_key';
+
+            // ===== 接口线路：CF 中转（默认） / 直连备用线路 =====
+            // 线路配置存云端（saveLineConfig / getApiConfig.lineConfig），同时缓存到本机 localStorage。
+            const LINE_STORAGE_KEY = 'hao_line_cfg';
+            const LINE_PRIMARY = '/api/order';
+            let lineConfig = (function () {
+                try {
+                    const c = JSON.parse(localStorage.getItem(LINE_STORAGE_KEY) || 'null');
+                    if (c && c.mode === 'backup' && /^https?:\/\/.+\/api\/order$/i.test(String(c.backupBase || '').trim())) {
+                        return { mode: 'backup', backupBase: String(c.backupBase).trim() };
+                    }
+                } catch (e) {}
+                return { mode: 'cf', backupBase: '' };
+            })();
+            let pendingLineMode = lineConfig.mode;
+            let API_BASE = (lineConfig.mode === 'backup' && lineConfig.backupBase) ? lineConfig.backupBase : LINE_PRIMARY;
+
+            // 另一条线路的地址（没配备用地址时返回空）
+            function lineOtherBase(base) {
+                const backup = (lineConfig && lineConfig.backupBase) || '';
+                if (!backup) return '';
+                const norm = function (s) { return String(s || '').replace(/\/+$/, ''); };
+                return norm(base) === norm(backup) ? LINE_PRIMARY : backup;
+            }
+            // 把指向当前线路的请求地址改写到另一条线路
+            function rewriteLineUrl(target, toBase) {
+                if (!toBase) return '';
+                if (target.indexOf(API_BASE) === 0) return toBase + target.slice(API_BASE.length);
+                if (target.indexOf(LINE_PRIMARY) === 0) return toBase + target.slice(LINE_PRIMARY.length);
+                return '';
+            }
+            // 应用线路配置（改 API_BASE + 缓存 + 刷新卡片）
+            function applyLineConfig(cfg) {
+                if (!cfg || typeof cfg !== 'object') return;
+                const backupBase = String(cfg.backupBase || '').trim().replace(/\/+$/, '');
+                const validBackup = /^https?:\/\/.+\/api\/order$/i.test(backupBase);
+                const mode = (cfg.mode === 'backup' && validBackup) ? 'backup' : 'cf';
+                lineConfig = { mode, backupBase: validBackup ? backupBase : '' };
+                pendingLineMode = lineConfig.mode;
+                try { localStorage.setItem(LINE_STORAGE_KEY, JSON.stringify(lineConfig)); } catch (e) {}
+                API_BASE = (mode === 'backup') ? lineConfig.backupBase : LINE_PRIMARY;
+                renderLineSwitch();
+            }
+            function renderLineSwitch() {
+                const sw = document.getElementById('lineSwitch');
+                if (sw) sw.querySelectorAll('.seg').forEach(function (b) {
+                    b.classList.toggle('active', b.getAttribute('data-line') === pendingLineMode);
+                });
+                const inp = document.getElementById('lineBackupBase');
+                if (inp && document.activeElement !== inp) inp.value = lineConfig.backupBase || '';
+            }
+            window.setLineMode = function (mode) {
+                pendingLineMode = mode === 'backup' ? 'backup' : 'cf';
+                renderLineSwitch();
+            };
+            window.saveLineConfig = async function () {
+                const inp = document.getElementById('lineBackupBase');
+                const backupBase = ((inp && inp.value) || '').trim().replace(/\/+$/, '');
+                const mode = pendingLineMode;
+                if (mode === 'backup' && !backupBase) { showToast('⚠️ 启用直连前请先填写备用线路地址'); return; }
+                if (backupBase && !/^https?:\/\/.+\/api\/order$/i.test(backupBase)) {
+                    showToast('⚠️ 备用地址格式：https://你的域名/api/order'); return;
+                }
+                showToast('⏳ 正在保存线路设置...');
+                try {
+                    const qs = new URLSearchParams({ action: 'saveLineConfig', mode: mode, backupBase: backupBase });
+                    const resp = await fetch(API_BASE + '?' + qs.toString());
+                    const data = await readJson(resp);
+                    if (!data || data.success !== true) throw new Error((data && data.error) || '保存失败');
+                    applyLineConfig(data.lineConfig || { mode: mode, backupBase: backupBase });
+                    const el = document.getElementById('lineSaveResult');
+                    if (el) { el.classList.remove('hidden'); setTimeout(function () { el.classList.add('hidden'); }, 2200); }
+                    showToast(mode === 'backup' ? '✅ 已切换：请求走直连备用线路' : '✅ 已切换：请求走 CF 中转', 2400);
+                } catch (e) {
+                    showToast('⚠️ 保存线路失败：' + ((e && e.message) || e));
+                }
+            };
 
             // 读取本地保存的管理密钥（用于调用后端管理接口时鉴权）
             function getAdminKey() {
@@ -1194,25 +1290,47 @@
                 try { localStorage.setItem(ADMIN_KEY_STORAGE, val); } catch (e) {}
             }
 
-            // 包装 fetch：发往 /api/order 的请求自动附带 adminKey（含 fetchWithTimeout 内部调用）
-            const _nativeFetch = window.fetch.bind(window);
-            window.fetch = function (input, init) {
-                let target = (typeof input === 'string') ? input : (input && input.url ? input.url : String(input));
-                if (target.indexOf('/api/order') !== -1) {
-                    const key = getAdminKey();
-                    if (key) {
-                        const sep = target.indexOf('?') === -1 ? '?' : '&';
-                        target = target + sep + 'adminKey=' + encodeURIComponent(key);
-                    }
-                    if (typeof input === 'string') {
-                        input = target;
-                    } else if (input && input.url) {
-                        input = new Request(target, input);
-                    } else if (input instanceof Request) {
-                        input = new Request(target, { method: input.method, headers: input.headers, body: input.body, signal: input.signal });
-                    }
+            function buildInputWithTarget(input, target) {
+                if (typeof input === 'string') return target;
+                if (input && input.url) return new Request(target, input);
+                if (input instanceof Request) {
+                    return new Request(target, { method: input.method, headers: input.headers, body: input.body, signal: input.signal });
                 }
-                return _nativeFetch(input, init);
+                return target;
+            }
+
+            // 包装 fetch：发往 /api/order 的请求自动附带 adminKey（含 fetchWithTimeout 内部调用）；
+            // GET 请求在当前线路网络失败 / 429 / 5xx 时自动尝试另一条线路（CF 中转 ↔ 直连备用）。
+            const _nativeFetch = window.fetch.bind(window);
+            window.fetch = async function (input, init) {
+                let target = (typeof input === 'string') ? input : (input && input.url ? input.url : String(input));
+                if (target.indexOf('/api/order') === -1) return _nativeFetch(input, init);
+
+                const key = getAdminKey();
+                if (key) {
+                    const sep = target.indexOf('?') === -1 ? '?' : '&';
+                    target = target + sep + 'adminKey=' + encodeURIComponent(key);
+                }
+                const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+                const altBase = method === 'GET' ? lineOtherBase(API_BASE) : '';
+                const altTarget = altBase ? rewriteLineUrl(target, altBase) : '';
+
+                const run = function (t) { return _nativeFetch(buildInputWithTarget(input, t), init); };
+                try {
+                    const resp = await run(target);
+                    if (altTarget && (resp.status === 429 || resp.status >= 500)) {
+                        try {
+                            const resp2 = await run(altTarget);
+                            if (resp2.ok || resp2.status < 500) return resp2;
+                        } catch (e) {}
+                    }
+                    return resp;
+                } catch (err) {
+                    if (altTarget) {
+                        try { return await run(altTarget); } catch (e) {}
+                    }
+                    throw err;
+                }
             };
 
             const toastEl = document.getElementById('toast');
@@ -1844,6 +1962,7 @@
                         cloudCfgAt = Date.now();
                         localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
                         applyConfigToForm(cfg);
+                        if (data.lineConfig) applyLineConfig(data.lineConfig); else renderLineSwitch();
                         updateSidSyncHint();
                         console.log('[config] 已从云端同步配置，项目ID=', cfg.sid || '(空)', '| 密码来源=', reveal ? 'cloud' : 'local');
                         return cfg;
@@ -1858,6 +1977,7 @@
                 window.reloadCloudConfig = loadConfigFromServer;
 
                 // 首次进入：已有管理密钥就直接向云端要完整配置（多设备之间永远以云端为准，避免本地旧密码把云端覆盖掉）
+                renderLineSwitch();
                 loadConfigFromServer({ reveal: !!getAdminKey() }).catch(function () {});
 
                 // 创建订单前必须拿到云端配置：不拿本地缓存、更不用任何默认项目ID兜底
