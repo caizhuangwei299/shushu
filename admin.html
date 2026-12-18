@@ -2,6 +2,7 @@
 <html data-page-node-id="QsBtDUgfJwletXWpxGvkAH" lang="zh-CN"><head data-page-node-id="rCUkiYVz3cwCZvqMjUCTqI">
     <meta data-page-node-id="Amh9iHAP9BGyM85xGfOMA9" charset="UTF-8">
     <meta data-page-node-id="atooFhzdWuMJ1HJEuQ1eOF" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
     <title data-page-node-id="jXXd5rPZwFeHOTrsD76vhh" data-pnid-children="tARDiyrKFNHLw7TGdVZPBC">管理面板 · 自动发货</title>
     <style data-page-node-id="QjrcqjIpNku7qnxiprUFM2" data-pnid-children="rkHtTuHgdRBvdiGAtMyjYg">
         /* ============================================================
@@ -854,6 +855,85 @@
             cursor: pointer; flex-shrink: 0;
         }
         .notice-modal-close:active { transform: scale(0.9); }
+
+        /* ============================================================
+           手机/平板（<960px）保持原视觉顺序：基础配置 → 订单创建 → 释放/拉黑
+           （桌面版把两张侧卡包进 .recv-left，这里用 display:contents + order 还原顺序）
+           ============================================================ */
+        @media (max-width: 959px) {
+            #tab-receive.active { display: flex; flex-direction: column; }
+            #tab-receive.active > *,
+            #tab-receive.active .recv-left > * { flex: 0 0 auto; }
+            #tab-receive > .recv-left { display: contents; }
+            #tab-receive > .admin-header-card { order: 1; }
+            #tab-receive > .notice-home-btn { order: 2; }
+            #tab-receive #baseConfigCard { order: 3; }
+            #tab-receive > .order-create-card { order: 4; }
+            #tab-receive [data-page-node-id="KmSSGuJJlWjUH54DHFYPP5"] { order: 5; }
+        }
+
+        /* ============================================================
+           电脑端（宽屏）适配：从手机单列改为桌面双栏工作台
+           - 接码页：顶部状态/公告通栏，下方「基础配置+释放/拉黑」与「订单创建」左右并排
+           - 看板页：数据看板 | 订单诊断 并排
+           - 我的页：账号密钥 | 修改密码 并排
+           - 记录/批量：单列限宽居中，避免过宽难读
+           ============================================================ */
+        @media (min-width: 960px) {
+            body { padding: 18px 24px; }
+            #adminBox {
+                max-width: 980px;
+                border-radius: 28px;
+                background: rgba(255, 255, 255, 0.28);
+                border: 0.5px solid rgba(255, 255, 255, 0.65);
+                box-shadow: 0 24px 70px rgba(24, 38, 68, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+                overflow: hidden;
+            }
+            .view { padding: 18px 20px 22px; }
+            .nav-item { font-size: 12px; }
+            .nav-item:hover { color: var(--primary); }
+            .nav-item .icon { font-size: 22px; }
+
+            /* —— 接码页双栏 —— */
+            #tab-receive.active {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+                gap: 14px;
+                align-content: start;
+                align-items: start;
+            }
+            #tab-receive.active > * { margin-bottom: 0; }
+            #tab-receive > .admin-header-card,
+            #tab-receive > .notice-home-btn { grid-column: 1 / -1; }
+            .recv-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+            .recv-left > * { margin-bottom: 0 !important; }
+            .admin-header-card { padding: 14px 16px; }
+            .notice-home-btn { min-height: 40px; }
+
+            /* —— 看板页双栏 —— */
+            #tab-dashboard.active {
+                display: grid;
+                grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+                gap: 14px;
+                align-content: start;
+                align-items: start;
+            }
+            #tab-dashboard.active > * { margin-bottom: 0; }
+
+            /* —— 我的页双栏 —— */
+            #tab-profile.active {
+                display: grid;
+                grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+                gap: 14px;
+                align-content: start;
+                align-items: start;
+            }
+            #tab-profile.active > * { margin-bottom: 0; }
+
+            /* —— 记录 / 批量：单列限宽居中 —— */
+            #tab-record.active, #tab-batch.active { width: 100%; max-width: 820px; margin: 0 auto; }
+            .record-list { gap: 9px; }
+        }
     </style>
 </head>
 <body data-page-node-id="e34yr7oFZFhdFIspoC9uq2">
@@ -917,6 +997,7 @@
 
             <button type="button" class="btn btn-secondary btn-block notice-home-btn" onclick="openNoticeModal()">📢 设置公告</button>
 
+            <div class="recv-left">
             <div data-page-node-id="lAQ1xyy4BowPXRqIXLUiPg" id="baseConfigCard" class="ios-card is-collapsed">
                 <div class="ios-card-header" style="cursor: pointer; margin-bottom: 0;" onclick="toggleBaseConfig()">
                     <span class="ios-card-title"><span class="emoji">⚙️</span> 基础配置</span>
@@ -946,6 +1027,22 @@
                     </div>
                     <div id="projectCheckResult" class="hidden" style="margin-top:10px; font-size:12px; line-height:1.55; background:rgba(255,255,255,0.05); border:0.5px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px 12px; word-break:break-all;"></div>
                 </div>
+            </div>
+
+            <div data-page-node-id="KmSSGuJJlWjUH54DHFYPP5" class="ios-card">
+                <!-- 合并卡片：释放链接在上，拉黑号码在下 -->
+                <div data-page-node-id="57hCccqm7NjfHLh19Sy6xE" class="batch-row">
+                    <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号 <span class="label-sub">· 释放链接</span></label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx"></div>
+                    <button data-page-node-id="UKtAtMYDmJakAxBLlycx2k" class="btn btn-danger" onclick="lockOrder()">释放</button>
+                </div>
+                <div data-page-node-id="Z5qTmXyhT21ReyYdeBmacC" id="lockResult" class="hidden alert"></div>
+
+                <div class="batch-row" style="margin-top:12px;">
+                    <div class="form-group"><label>手机号 <span class="label-sub">· 拉黑号码</span></label><input type="text" id="blockPhoneInput" inputmode="numeric" placeholder="要拉黑的 11 位手机号"></div>
+                    <button class="btn btn-danger" onclick="blockPhoneByInput()">拉黑</button>
+                </div>
+                <div id="blockResult" class="hidden alert"></div>
+            </div>
             </div>
 
             <div data-page-node-id="CWdxpT6ispG4e9E1CO2NDK" class="ios-card order-create-card">
@@ -1007,21 +1104,6 @@
                     <div style="font-size:11px;color:var(--text-tertiary);margin:8px 0 4px;">云端返回详情（排查用，可截图）</div>
                     <pre id="apiErrorDebug" style="margin:0;padding:8px 10px;background:rgba(255,255,255,0.05);border:0.5px solid rgba(255,255,255,0.12);border-radius:12px;font-size:10.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;user-select:all;"></pre>
                 </div>
-            </div>
-
-            <div data-page-node-id="KmSSGuJJlWjUH54DHFYPP5" class="ios-card">
-                <!-- 合并卡片：释放链接在上，拉黑号码在下 -->
-                <div data-page-node-id="57hCccqm7NjfHLh19Sy6xE" class="batch-row">
-                    <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号 <span class="label-sub">· 释放链接</span></label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx"></div>
-                    <button data-page-node-id="UKtAtMYDmJakAxBLlycx2k" class="btn btn-danger" onclick="lockOrder()">释放</button>
-                </div>
-                <div data-page-node-id="Z5qTmXyhT21ReyYdeBmacC" id="lockResult" class="hidden alert"></div>
-
-                <div class="batch-row" style="margin-top:12px;">
-                    <div class="form-group"><label>手机号 <span class="label-sub">· 拉黑号码</span></label><input type="text" id="blockPhoneInput" inputmode="numeric" placeholder="要拉黑的 11 位手机号"></div>
-                    <button class="btn btn-danger" onclick="blockPhoneByInput()">拉黑</button>
-                </div>
-                <div id="blockResult" class="hidden alert"></div>
             </div>
         </div>
 
@@ -1305,11 +1387,11 @@
                 return parsed || {};
             }
 
-            async function fetchWithTimeout(url, timeout = 5000) {
+            async function fetchWithTimeout(url, timeout = 5000, init = {}) {
                 const controller = new AbortController();
                 const id = setTimeout(() => controller.abort(), timeout);
                 try {
-                    const response = await fetch(url, { signal: controller.signal });
+                    const response = await fetch(url, Object.assign({}, init, { signal: controller.signal }));
                     clearTimeout(id);
                     return await readJson(response);
                 } catch (error) {
@@ -1455,10 +1537,13 @@
                 loginBtn.textContent = '验证中…';
 
                 let passed = false;
+                let lockMessage = '';
                 try {
-                    // 登录密码 / 超管密码都走后端校验，前端不留明文密码
+                    // 登录密码 / 超管密码都走后端校验，前端不留明文密码；用 POST 体传，避免密码出现在 URL
                     const data = await fetchWithTimeout(
-                        API_BASE + '?action=verifyLoginPassword&password=' + encodeURIComponent(val), 10000
+                        API_BASE + '?action=verifyLoginPassword',
+                        10000,
+                        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: val }) }
                     );
                     if (data && data.success === true) {
                         passed = true;
@@ -1467,12 +1552,15 @@
                         showToast(data.isSuper ? '✅ 已通过超管密码进入' : '✅ 登录成功', 2200);
                     }
                 } catch (e) {
-                    // 校验接口异常时继续尝试管理密钥，最终由 tryAdminKeyLogin 给出提示
+                    if (e && e.httpStatus === 429) lockMessage = e.message || '尝试次数过多，请稍后再试';
                 }
 
-                if (!passed) {
+                if (!passed && !lockMessage) {
                     // 也接受管理密钥：换设备时只输这一项就能进后台，并自动把云端配置拉回来
                     await tryAdminKeyLogin(val);
+                } else if (lockMessage) {
+                    loginError.textContent = lockMessage;
+                    loginError.classList.remove('hidden');
                 }
                 loginBtn.disabled = false;
                 loginBtn.textContent = '进入';
@@ -1928,7 +2016,9 @@
 
                 /* ---------- 项目ID自检 ---------- */
                 function escHtml(s) {
-                    return String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+                    return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+                        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+                    ));
                 }
                 function renderCheckBox(lines, raw) {
                     const box = document.getElementById('projectCheckResult');
@@ -2009,11 +2099,21 @@
                     showToast('✅ 公告已发布到用户端');
                 };
 
+                function randomOidSuffix(len) {
+                    // 【安全】用密码学随机数生成订单号后缀，避免被按时间/伪随机猜测出可用的订单链接
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    const buf = new Uint8Array(len || 10);
+                    (window.crypto || window.msCrypto).getRandomValues(buf);
+                    let s = '';
+                    for (let i = 0; i < buf.length; i++) s += chars[buf[i] % chars.length];
+                    return s;
+                }
+
                 /* ---------- 订单创建 ---------- */
                 async function createOrderOnly(specifiedPhone = null) {
                     const oid = 'HZ'
                         + Date.now().toString(36).toUpperCase().slice(-4)
-                        + Math.random().toString(36).substring(2, 6).toUpperCase();
+                        + randomOidSuffix(10);
                     // 【改动】创建订单一律以云端配置为准（不再读本地缓存、不再有默认项目ID）
                     const curCfg = await ensureCloudConfig();
                     let apiUrl = `${API_BASE}?action=createOrder&oid=${oid}&sid=${encodeURIComponent(String(curCfg.sid).trim())}`;
@@ -2090,8 +2190,9 @@
                 }
 
                 function showOrderResult(htmlMsg, linkText) {
-                    document.getElementById('orderSuccessMsg').innerHTML = htmlMsg;
-                    const links = String(linkText).split('\n').filter(l => l.trim() !== '');
+                    // 纯文本展示（含用户填写的指定手机号），用 textContent 从根上避免 HTML 注入
+                    document.getElementById('orderSuccessMsg').textContent = String(htmlMsg == null ? '' : htmlMsg);
+                    const links = String(linkText).split('\n').map(l => l.trim()).filter(Boolean);
                     const linkStr = links.join('\n');
                     
                     const linkBox = document.getElementById('orderLinkText');
@@ -2099,9 +2200,9 @@
                     linkBox.setAttribute('data-text', linkStr);
                     
                     if (links.length === 1) {
-                        linkBox.innerHTML = `<div style="word-break: break-all; margin-bottom: 4px;">${links[0]}</div>`;
+                        linkBox.innerHTML = `<div style="word-break: break-all; margin-bottom: 4px;">${escHtml(links[0])}</div>`;
                     } else {
-                        linkBox.innerHTML = links.map(l => `<div style="word-break: break-all; font-size: 12px; line-height: 1.4; border-bottom: 1px dashed rgba(255,255,255,0.12); padding: 2px 0; margin-bottom: 2px;">${l}</div>`).join('');
+                        linkBox.innerHTML = links.map(l => `<div style="word-break: break-all; font-size: 12px; line-height: 1.4; border-bottom: 1px dashed rgba(255,255,255,0.12); padding: 2px 0; margin-bottom: 2px;">${escHtml(l)}</div>`).join('');
                     }
                     document.getElementById('orderResult').classList.remove('hidden');
                     hideApiError();
@@ -2218,14 +2319,20 @@
                     const container = document.getElementById('activeOrderList');
                     if (!orders || orders.length === 0) { container.innerHTML = '<div class="list-empty">暂无活跃订单</div>'; return; }
                     container.innerHTML = orders.map(order => {
-                        const phone = order.phone || '';
-                        const blockBtn = phone
-                            ? `<button class="btn btn-secondary btn-sm" onclick="blockPhone('${phone}', this)" style="padding:4px 10px;font-size:11px;min-height:24px;">拉黑</button>`
+                        const phone = String(order.phone || '');
+                        const oid = String(order.oid || '');
+                        const safePhone = /^1\d{10}$/.test(phone) ? phone : '';
+                        const safeOid = /^HZ[A-Z0-9]+$/i.test(oid) ? oid : '';
+                        const blockBtn = safePhone
+                            ? `<button class="btn btn-secondary btn-sm" onclick="blockPhone('${safePhone}', this)" style="padding:4px 10px;font-size:11px;min-height:24px;">拉黑</button>`
+                            : '';
+                        const lockBtn = safeOid
+                            ? `<button class="btn btn-danger btn-sm" onclick="lockOrder('${safeOid}')" style="padding:4px 10px;font-size:11px;min-height:24px;">释放</button>`
                             : '';
                         return `
                         <div class="ios-list-item">
-                            <div class="left"><span class="oid">${order.oid}</span><span class="phone">${phone || '无手机号'}</span><span class="badge badge-inuse">活跃</span></div>
-                            <div class="right">${blockBtn}<button class="btn btn-danger btn-sm" onclick="lockOrder('${order.oid}')" style="padding:4px 10px;font-size:11px;min-height:24px;">释放</button></div>
+                            <div class="left"><span class="oid">${escHtml(oid)}</span><span class="phone">${escHtml(phone || '无手机号')}</span><span class="badge badge-inuse">活跃</span></div>
+                            <div class="right">${blockBtn}${lockBtn}</div>
                         </div>`;
                     }).join('');
                 };
@@ -2278,18 +2385,20 @@
                     if (records.length === 0) { recordList.innerHTML = `<div class="empty-state"><span class="icon">📭</span>暂无记录</div>`; return; }
                     recordList.innerHTML = records.map(record => {
                         const statusInfo = getStatusInfo(record.status);
+                        const oid = String(record.oid || '');
+                        const safeOid = /^HZ[A-Z0-9]+$/i.test(oid) ? oid : '';
                         const displayPhone = record.phone !== '---' ? record.phone : (record.assignedPhone ? `指定: ${record.assignedPhone}` : '未获取');
                         const realPhone = /^1\d{10}$/.test(record.phone || '') ? record.phone : null;
                         const reuseTag = record.multi
-                            ? `<span class="reuse-tag">🔁 ${record.recvCount || 0}/${record.maxRecv || 1}</span>`
+                            ? `<span class="reuse-tag">🔁 ${escHtml(record.recvCount || 0)}/${escHtml(record.maxRecv || 1)}</span>`
                             : '';
-                        const codeHtml = record.code ? `<span class="code-text">${record.code}</span>` : '';
+                        const codeHtml = record.code ? `<span class="code-text">${escHtml(record.code)}</span>` : '';
                         const blockBtn = realPhone
                             ? `<button class="btn btn-secondary btn-sm" onclick="blockPhone('${realPhone}', this)" style="padding:3px 9px;font-size:10.5px;min-height:22px;">拉黑</button>`
                             : '';
                         // 【新增】已完成/进行中的订单可直接从记录里释放（多次接码链接首次接码后状态是 done，需要能随时收回）
-                        const releaseBtnRec = (record.status === 'done' || record.status === 'active')
-                            ? `<button class="btn btn-danger btn-sm" onclick="releaseRecord('${record.oid}')" style="padding:3px 9px;font-size:10.5px;min-height:22px;margin-left:6px;">释放</button>`
+                        const releaseBtnRec = (safeOid && (record.status === 'done' || record.status === 'active'))
+                            ? `<button class="btn btn-danger btn-sm" onclick="releaseRecord('${safeOid}')" style="padding:3px 9px;font-size:10.5px;min-height:22px;margin-left:6px;">释放</button>`
                             : '';
                         
                         let timeStr = '';
@@ -2303,12 +2412,12 @@
 
                         return `
                             <div class="record-item">
-                                <div class="row-1"><span class="phone">${displayPhone}${reuseTag}</span><span class="oid">${record.oid}</span></div>
+                                <div class="row-1"><span class="phone">${escHtml(displayPhone)}${reuseTag}</span><span class="oid">${escHtml(oid)}</span></div>
                                 <div class="row-2">
                                     <span>状态：<span class="badge ${statusInfo.class}">${statusInfo.text}</span></span>
                                     <span>${codeHtml}</span>
                                 </div>
-                                <div class="row-3">${timeStr ? `${timeStr}${(blockBtn || releaseBtnRec) ? ` · ` : ''}` : ''}${blockBtn}${releaseBtnRec}</div>
+                                <div class="row-3">${timeStr ? `${escHtml(timeStr)}${(blockBtn || releaseBtnRec) ? ` · ` : ''}` : ''}${blockBtn}${releaseBtnRec}</div>
                             </div>`;
                     }).join('');
                 }
@@ -2587,29 +2696,42 @@
                     lastBatchSignature = sig;
 
                     container.innerHTML = window.batchItems.map(item => {
+                        const oid = String(item.oid || '');
+                        const safeOid = /^HZ[A-Z0-9]+$/i.test(oid) ? oid : '';
+                        const phone = String(item.phone || '');
+                        const safePhone = /^1\d{10}$/.test(phone) ? phone : '';
+                        const code = String(item.code || '');
                         let phoneHtml;
                         if (item.error) {
                             phoneHtml = `<span class="batch-phone waiting" style="color:var(--danger);">⚠️ 取号失败</span>`;
-                        } else if (item.phone) {
-                            phoneHtml = `<span class="batch-phone" onclick="copyBatchPhone('${item.oid}')" title="点击复制手机号">${item.phone}</span>`;
+                        } else if (phone) {
+                            phoneHtml = safeOid
+                                ? `<span class="batch-phone" onclick="copyBatchPhone('${safeOid}')" title="点击复制手机号">${escHtml(phone)}</span>`
+                                : `<span class="batch-phone">${escHtml(phone)}</span>`;
                         } else {
                             phoneHtml = `<span class="batch-phone waiting">⏳ 取号中…</span>`;
                         }
                         
                         // 验证码增加点击复制
-                        const codeHtml = item.code ? `<span class="batch-code" onclick="copyBatchCode('${item.oid}')" title="点击复制验证码">${item.code}</span>` : '';
+                        const codeHtml = code
+                            ? (safeOid
+                                ? `<span class="batch-code" onclick="copyBatchCode('${safeOid}')" title="点击复制验证码">${escHtml(code)}</span>`
+                                : `<span class="batch-code">${escHtml(code)}</span>`)
+                            : '';
                         
                         // 操作按钮区域
                         let actionBtns = '';
                         if (item.error) {
-                            actionBtns = `<button class="btn btn-secondary btn-sm batch-release" onclick="removeBatchItem('${item.oid}')">移除</button>`;
+                            actionBtns = safeOid
+                                ? `<button class="btn btn-secondary btn-sm batch-release" onclick="removeBatchItem('${safeOid}')">移除</button>`
+                                : '';
                         } else {
                             // 只有取到号码了，才能用这个号码建链
-                            const linkBtn = item.phone ? `<button class="btn btn-primary btn-sm" onclick="createLinkForPhone('${item.phone}')" title="使用此手机号创建专属链接">建链</button>` : '';
+                            const linkBtn = safePhone ? `<button class="btn btn-primary btn-sm" onclick="createLinkForPhone('${safePhone}')" title="使用此手机号创建专属链接">建链</button>` : '';
                             actionBtns = `
                                 <div class="batch-actions">
                                     ${linkBtn}
-                                    <button class="btn btn-danger btn-sm batch-release" onclick="releaseBatchItem('${item.oid}')">释放</button>
+                                    ${safeOid ? `<button class="btn btn-danger btn-sm batch-release" onclick="releaseBatchItem('${safeOid}')">释放</button>` : ''}
                                 </div>
                             `;
                         }

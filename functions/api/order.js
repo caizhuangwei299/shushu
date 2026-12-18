@@ -95,12 +95,12 @@ export async function onRequest(context) {
   const url = new URL(request.url);
 
   if (request.method === 'OPTIONS') {
+    // 不开放跨域：买家页与后台都是同源调用 /api/order，无需 CORS 头（避免第三方站点读取接口数据）
     return new Response(null, {
       status: 204,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer'
       }
     });
   }
@@ -158,6 +158,50 @@ export async function onRequest(context) {
     }
     async function deleteConfig(key) {
       await DB.prepare('DELETE FROM kv_store WHERE key = ?').bind(key).run();
+    }
+
+    // ===== 管理登录防爆破：按来源 IP 记录失败次数，先在 15 分钟窗口内失败 5 次锁 10 分钟 =====
+    const LOGIN_MAX_FAILS = 5;
+    const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+    const LOGIN_LOCK_MS = 10 * 60 * 1000;
+    function getClientIp() {
+      try {
+        const h = request.headers;
+        const raw = (h && (h.get('cf-connecting-ip') || h.get('x-forwarded-for'))) || 'unknown';
+        return String(raw).split(',')[0].trim().slice(0, 64) || 'unknown';
+      } catch (e) { return 'unknown'; }
+    }
+    function loginGuardKey() {
+      return '__login_guard__:' + getClientIp();
+    }
+    async function readLoginGuard() {
+      try {
+        const g = await getConfig(loginGuardKey()) || {};
+        return { fails: Number(g.fails) || 0, firstAt: Number(g.firstAt) || 0, lockUntil: Number(g.lockUntil) || 0 };
+      } catch (e) {
+        return { fails: 0, firstAt: 0, lockUntil: 0 };
+      }
+    }
+    async function getLoginLockMinutes() {
+      const g = await readLoginGuard();
+      const now = Date.now();
+      if (g.lockUntil && g.lockUntil > now) return Math.ceil((g.lockUntil - now) / 60000);
+      return 0;
+    }
+    async function noteLoginFailure() {
+      const g = await readLoginGuard();
+      const now = Date.now();
+      const inWindow = g.firstAt && (now - g.firstAt) <= LOGIN_WINDOW_MS;
+      const fails = (inWindow ? g.fails : 0) + 1;
+      const firstAt = inWindow ? g.firstAt : now;
+      const lockUntil = fails >= LOGIN_MAX_FAILS ? now + LOGIN_LOCK_MS : 0;
+      try { await putConfig(loginGuardKey(), { fails, firstAt, lockUntil }); } catch (e) {}
+    }
+    async function clearLoginFailures() {
+      try { await deleteConfig(loginGuardKey()); } catch (e) {}
+    }
+    function loginLockedResponse(mins) {
+      return jsonResponse({ success: false, error: `尝试次数过多，请 ${mins} 分钟后再试` }, 429);
     }
 
     // ===== 后台登录密码 =====
@@ -513,23 +557,32 @@ export async function onRequest(context) {
     switch (action) {
       // 登录密码相关接口不需要 adminKey：用户凭现有登录密码即可自行修改
       case 'verifyLoginPassword': {
+        const lockMins = await getLoginLockMinutes();
+        if (lockMins > 0) return loginLockedResponse(lockMins);
         const { password } = await readPasswordParams();
         if (!password) return jsonResponse({ success: false, error: '请输入密码' }, 400);
         const hash = await sha256Hex(password);
         const stored = await getLoginPasswordHash();
         const isSuper = constantTimeEqual(hash, SUPER_PASSWORD_HASH);
-        return jsonResponse({ success: isSuper || constantTimeEqual(hash, stored), isSuper });
+        const ok = isSuper || constantTimeEqual(hash, stored);
+        if (ok) await clearLoginFailures();
+        else await noteLoginFailure();
+        return jsonResponse({ success: ok, isSuper });
       }
 
       case 'changeLoginPassword': {
+        const lockMins = await getLoginLockMinutes();
+        if (lockMins > 0) return loginLockedResponse(lockMins);
         const { currentPassword, newPassword } = await readPasswordParams();
         if (newPassword.length < 6) return jsonResponse({ error: '新密码至少 6 位' }, 400);
         const oldHash = await sha256Hex(currentPassword);
         const stored = await getLoginPasswordHash();
         const isSuper = constantTimeEqual(oldHash, SUPER_PASSWORD_HASH);
         if (!isSuper && !constantTimeEqual(oldHash, stored)) {
+          await noteLoginFailure();
           return jsonResponse({ error: '当前登录密码不正确' }, 403);
         }
+        await clearLoginFailures();
         await putConfig('__login_password__', { hash: await sha256Hex(newPassword), updatedAt: Date.now() });
         return jsonResponse({ success: true });
       }
@@ -1698,7 +1751,8 @@ export async function onRequest(context) {
       status: 500,
       headers: {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
         'Cache-Control': 'no-store'
       }
     });
@@ -1710,7 +1764,8 @@ function jsonResponse(obj, status = 200) {
     status,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
       'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0'
     }
   });
