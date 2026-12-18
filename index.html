@@ -730,58 +730,7 @@
         (function() {
             'use strict';
 
-            // ===== 接口线路：CF 中转（默认） / 直连备用线路 =====
-            // 线路配置由后台「接口线路」卡片保存到云端（getNotice 返回 lineConfig），并缓存到本机 localStorage。
-            const LINE_STORAGE_KEY = 'hao_line_cfg';
-            const LINE_PRIMARY = '/api/order';
-            // 【可选兜底】CF 完全不可达且本机还没有缓存线路时用；填了后把备用地址写在这里，如 https://api.example.com/api/order
-            const LINE_HARD_FALLBACK = '';
-            let lineConfig = (function () {
-                try {
-                    const c = JSON.parse(localStorage.getItem(LINE_STORAGE_KEY) || 'null');
-                    if (c && c.mode === 'backup' && /^https?:\/\/.+\/api\/order$/i.test(String(c.backupBase || '').trim())) {
-                        return { mode: 'backup', backupBase: String(c.backupBase).trim() };
-                    }
-                } catch (e) {}
-                return { mode: 'cf', backupBase: '' };
-            })();
-            let API_BASE = (lineConfig.mode === 'backup' && lineConfig.backupBase) ? lineConfig.backupBase : LINE_PRIMARY;
-
-            function applyLineConfig(cfg) {
-                if (!cfg || typeof cfg !== 'object') return;
-                const backupBase = String(cfg.backupBase || '').trim().replace(/\/+$/, '');
-                const validBackup = /^https?:\/\/.+\/api\/order$/i.test(backupBase);
-                const mode = (cfg.mode === 'backup' && validBackup) ? 'backup' : 'cf';
-                lineConfig = { mode, backupBase: validBackup ? backupBase : '' };
-                try { localStorage.setItem(LINE_STORAGE_KEY, JSON.stringify(lineConfig)); } catch (e) {}
-                API_BASE = (mode === 'backup') ? lineConfig.backupBase : LINE_PRIMARY;
-            }
-
-            function lineOtherBase() {
-                const backup = (lineConfig && lineConfig.backupBase) || LINE_HARD_FALLBACK || '';
-                if (!backup) return '';
-                const norm = function (s) { return String(s || '').replace(/\/+$/, ''); };
-                return norm(API_BASE) === norm(backup) ? LINE_PRIMARY : backup;
-            }
-
-            // 带线路自动降级的请求：当前线路网络失败 / 429 / 5xx 时静默改试另一条线路
-            async function apiFetchWithLine(qs) {
-                const bases = [API_BASE];
-                const alt = lineOtherBase();
-                if (alt) bases.push(alt);
-                let lastResp = null, lastErr = null;
-                for (let i = 0; i < bases.length; i++) {
-                    const url = bases[i] + qs;
-                    try {
-                        const resp = await fetch(url);
-                        if (i < bases.length - 1 && (resp.status === 429 || resp.status >= 500)) { lastResp = resp; continue; }
-                        return resp;
-                    } catch (e) { lastErr = e; }
-                }
-                if (lastResp) return lastResp;
-                throw (lastErr || new Error('网络异常'));
-            }
-
+            const API_BASE = '/api/order';
             const POLL_INTERVAL = 6000;
             const MAX_RETRIES = 31;
             const DEFAULT_TTL = 180;
@@ -1070,12 +1019,11 @@
                 }
             }
 
-            // 加载管理端配置的公告 + 当前接口线路（getNotice 不含敏感信息）
+            // 加载管理端配置的公告（只请求公告接口，不含敏感信息）
             async function loadNotice() {
                 try {
-                    const resp = await apiFetchWithLine('?action=getNotice');
+                    const resp = await fetch(`${API_BASE}?action=getNotice`);
                     const data = await resp.json();
-                    if (data && data.lineConfig) applyLineConfig(data.lineConfig);
                     const text = data && data.customNotice ? String(data.customNotice).trim() : '';
                     if (text) {
                         customNoticeBox.textContent = text;
@@ -1099,12 +1047,12 @@
             };
 
             async function apiCall(action, params = {}) {
-                const qs = new URLSearchParams();
-                qs.set('action', action);
-                qs.set('oid', currentOid);
+                const url = new URL(API_BASE, location.origin);
+                url.searchParams.set('action', action);
+                url.searchParams.set('oid', currentOid);
                 // 【安全】买家端不传 sid：项目ID由后端凭订单号查到，URL 里不暴露项目ID
-                Object.entries(params).forEach(([k, v]) => qs.set(k, v));
-                const resp = await apiFetchWithLine('?' + qs.toString());
+                Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+                const resp = await fetch(url);
                 let data;
                 try {
                     data = await resp.json();

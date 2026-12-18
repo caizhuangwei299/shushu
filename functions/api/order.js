@@ -142,7 +142,7 @@ export async function onRequest(context) {
       'generateCard', 'activateCard', 'verifyCard', 'cardList', 'deleteCard',
       'platformProjects', 'debugPhone', 'getBalance', 'blockPhone', 'lockOrder',
       'poolList', 'addPhone', 'removePhone', 'resetPool', 'releasePoolPhone',
-      'logList', 'setPhone', 'saveLineConfig',
+      'logList', 'setPhone',
       'dashboardStats', 'diagnoseOrder'
     ]);
 
@@ -155,18 +155,6 @@ export async function onRequest(context) {
       await DB.prepare(
         'INSERT INTO kv_store (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
       ).bind(key, JSON.stringify(obj)).run();
-    }
-
-    // ===== 接口线路配置（CF 中转 / 直连备用线路）=====
-    // 存在 kv_store 的 __line_config__，由后台「接口线路」卡片保存；
-    // getNotice / getApiConfig 都会带下发，买家页与后台按它决定请求地址。
-    async function getLineConfig() {
-      let c = null;
-      try { c = await getConfig('__line_config__'); } catch (e) { c = null; }
-      const raw = String((c && c.backupBase) || '').trim().replace(/\/+$/, '');
-      const backupBase = /^https?:\/\/.+\/api\/order$/i.test(raw) ? raw : '';
-      const mode = (c && c.mode === 'backup' && backupBase) ? 'backup' : 'cf';
-      return { mode, backupBase };
     }
     async function deleteConfig(key) {
       await DB.prepare('DELETE FROM kv_store WHERE key = ?').bind(key).run();
@@ -289,7 +277,6 @@ export async function onRequest(context) {
       'cancelRecvPhone', 'saveApiConfig', 'getApiConfig', 'rebuildOrderIndex',
       'getNotice', 'platformProjects', 'debugPhone',
       'verifyLoginPassword', 'changeLoginPassword',
-      'saveLineConfig',
       'dashboardStats', 'diagnoseOrder'
     ];
     if (!oid && !poolActions.includes(action)) {
@@ -564,42 +551,14 @@ export async function onRequest(context) {
           paragraph: cfg.paragraph || '',
           exclude: cfg.exclude || '',
           uid: cfg.uid || '',
-          customNotice: cfg.customNotice || '',
-          lineConfig: await getLineConfig()
+          customNotice: cfg.customNotice || ''
         });
-      }
-
-      // 接口线路设置（CF 中转 / 直连备用线路）
-      case 'saveLineConfig': {
-        const modeRaw = String(url.searchParams.get('mode') || 'cf').trim().toLowerCase();
-        const mode = modeRaw === 'backup' ? 'backup' : 'cf';
-        const backupRaw = String(url.searchParams.get('backupBase') || '').trim().replace(/\/+$/, '');
-        let backupBase = '';
-        if (backupRaw) {
-          let u;
-          try { u = new URL(backupRaw); } catch (e) {
-            return jsonResponse({ error: '备用线路地址格式不正确，应形如 https://api.example.com/api/order' }, 400);
-          }
-          if (u.protocol !== 'https:' && u.protocol !== 'http:') {
-            return jsonResponse({ error: '备用线路地址只支持 http / https' }, 400);
-          }
-          if (!/^\/api\/order$/i.test(u.pathname.replace(/\/+$/, ''))) {
-            return jsonResponse({ error: '备用线路地址需以 /api/order 结尾（例如 https://api.example.com/api/order）' }, 400);
-          }
-          backupBase = u.origin + '/api/order';
-        }
-        if (mode === 'backup' && !backupBase) {
-          return jsonResponse({ error: '启用直连备用线路前请先填写备用线路地址' }, 400);
-        }
-        const lineConfig = { mode, backupBase };
-        await putConfig('__line_config__', lineConfig);
-        return jsonResponse({ success: true, lineConfig });
       }
 
       // 用户端公告接口：只返回公告，不暴露任何账号/配置
       case 'getNotice': {
         const cfg = await getConfig('__api_config__') || {};
-        return jsonResponse({ success: true, customNotice: cfg.customNotice || '', lineConfig: await getLineConfig() });
+        return jsonResponse({ success: true, customNotice: cfg.customNotice || '' });
       }
 
       case 'saveApiConfig': {
