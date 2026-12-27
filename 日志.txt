@@ -1,0 +1,46 @@
+12.9
+更新可指定号码多次接码
+更新公告
+更新号码有效时间自定义
+修复手机创建订单取号固定 138000138000（项目ID 以云端为准，去掉所有默认兜底）
+号池取号增加平台校验，异常号标记 suspect 不再发放
+出错时页面直接展示云端返回详情，便于排查
+12.9 第二轮
+修复平台返回演示号 13800138000 被当成真实号码发给用户的问题（新增演示号拦截：13800138000 / 13800138001 / 138000138000 / 138001380xx 段）
+命中演示号时：不写订单、立即 cancelRecv 释放、写日志 demo_phone_blocked、向页面返回平台原始响应
+新增后端 action=platformProjects：查该账号下真实项目ID列表，判断当前 sid 是否属于本账号
+新增后端 action=debugPhone：用云端配置真实试取一次号，返回平台原始响应（拿到号自动释放）
+管理端「基础配置」新增两个按钮：🔍 检查项目ID / 📞 试取一次号，结果含平台原始返回
+说明：13800138000 是平台演示号，出现它=该项目ID对该账号无效/未开通/是测试项目，不是取号算法出错
+12.9 第三轮
+手机端 admin 再收紧：view padding 9/10/14、卡片 12px padding + 8px 间距、header 8px、表单 group 9px、输入框 8px/12.5px、按钮 34px、hint 11px
+修复手机端间距叠加：`.form-group.gap-top` 改为 margin-bottom:0，避免 9+9 双倍空隙；「指定号码创建」改用 gap-top
+基础配置卡片收起时自动变矮（`.ios-card.is-collapsed { padding-bottom:4px }`，toggleBaseConfig 同步 class）
+释放链接：从输入框释放成功后自动清空订单号（卡片内按钮释放不清空）
+订单创建卡片：手机端表单分组间距再压到 6px（原 9px）、说明文字 margin-top 4px/行高 1.45，四个分组间距统一
+「同一号码多次接码」的说明文字改为显示在标题右侧同一行（`.label-row` + `.hint-inline`，文案精简为「1 = 单次；≥2 起沿用同号」），省掉一整行
+12.10 拉黑号码功能
+修正后端 blockPhone 接口名 addBlacklist → addBlackList（豪猪官方大小写），并加 11 位号码格式校验 + debug 返回
+管理端「释放链接」卡片上方新增「🚫 拉黑号码」卡片：输入手机号 + 拉黑按钮
+「已获取手机号订单」列表每行加「拉黑」按钮（有手机号才显示，位于释放按钮左侧）
+「获取记录」历史列表每行加「拉黑」按钮（row-3 时间行右侧）
+blockPhone() 带 confirm 确认，成功后按钮变「已拉黑」禁用、刷新活跃订单；blockPhoneByInput() 成功后清空输入框
+合并「拉黑号码」「释放链接」为一张卡片（释放在上、拉黑在下）；字段标签后加灰色小字 `.label-sub`（「订单号 · 释放链接」「手机号 · 拉黑号码」），去掉原来的卡片标题和副标题，页面更短
+「订单创建」卡片里「号码倒计时」和「同一号码多次接码」改为左右并排（`.grid-2-inline` 始终两列，不随 form-grid-2 响应式降级；多次接码标题简化为「多次接码」+ hint「≥2 沿用同号」）
+按钮圆角从胶囊形 999px 改为方形：`.btn` 8px、`.btn-ghost` 8px、`.btn-sm` 7px、`.btn-copy` 7px、`.search-box` 10px、`.btn-page` 8px（toast 气泡保留胶囊）
+「试取一次号」改为用保存的配置取号：前端 testFetchPhone() 从 collectConfig() 读 uid/ascription/paragraph/exclude 拼进 debugPhone（原来空请求、平台随机选对接码）；后端 debugPhone 返回新增 uid，前端结果显示「对接码」一行，可确认是否为自己保存的对接码
+
+删除「临时复制(带提示)」按钮（只保留「复制链接」），同时清理无用代码：copyWithNotice() 函数、.btn-copy-notice 样式、NOTICE_TEXT 常量
+
+电脑端紧凑：v3 覆盖块整体收紧（.view 22/16/32→14/12/18、卡片 20/18/22→13/14/15、卡片间距 18→11、header 16→10、表单 group 16→11、输入框 12/14→9/12、按钮 44→38、gap-top 18→14、圆角 20→16 等），手机端不受影响
+
+admin 增加密码锁屏：密码 qq123654。body 加 #loginOverlay 登录遮罩（标题/副标题/密码框/进入按钮/错误提示），CSS 加 .login-overlay/.login-box/.login-input/.login-error；脚本 ADMIN_PASSWORD='qq123654'，tryLogin() 校验 + Enter 键触发，登录成功后 localStorage 'hao_admin_authed'='1' 记住，刷新免登录
+
+【安全加固】修复 API 凭证泄露漏洞：
+- 后端 order.js 新增管理接口鉴权：ADMIN_ACTIONS 集合（getApiConfig/saveApiConfig/listActiveOrders/listAllOrders/createOrder/releaseAllOrders/rebuildOrderIndex/cancelRecvPhone/generateCard/activateCard/verifyCard/cardList/deleteCard/platformProjects/debugPhone/getBalance/blockPhone/lockOrder/poolList/addPhone/removePhone/resetPool/releasePoolPhone/logList/setPhone）统一要求 adminKey（环境变量 ADMIN_KEY，恒定时间比较，未配置则 fail-closed 一律 403）
+- 用户端接口 status/getPhone/getSMS/release/getNotice 保持公开（买家订单链接需要）
+- getApiConfig 不再返回明文 apiPass，改返回 apiPassConfigured 布尔
+- __token_data__ 不再存明文 apiPass/apiUser，改用 SHA-256 指纹（credentialFingerprint）判断账号是否变更
+- 前端 admin.html：包装 window.fetch 自动给 /api/order 请求附加 adminKey；「我的」tab 新增「🔐 管理密钥」卡片（#adminKeyInput 存 localStorage hao_admin_key）；loadConfigFromServer 密码改为保留本地缓存不重取
+
+【部署必做】Cloudflare Pages 需配置环境变量 ADMIN_KEY（自定义密钥）；部署后前端「我的→管理密钥」填入同一值保存

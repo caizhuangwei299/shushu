@@ -770,27 +770,66 @@
         .dash-foot { font-size: 10.5px; color: var(--text-quaternary); margin-top: 8px; text-align: center; }
         .dash-empty { font-size: 11px; color: var(--text-tertiary); text-align: center; padding: 12px 0; width: 100%; }
 
-        /* ===== 订单诊断卡片 ===== */
+        /* ===== 订单诊断卡片（批量诊断 + 单项释放/拉黑） ===== */
         .diag-card { padding: 12px 12px 13px; }
         .diag-card .ios-card-header { margin-bottom: 8px; }
-        .diag-card .batch-row { gap: 8px; }
-        .diag-card .batch-row input {
-            min-width: 0; flex: 1; padding: 8px 12px;
+        .diag-textarea {
+            width: 100%; min-height: 76px; max-height: 220px; resize: vertical;
+            padding: 9px 12px; box-sizing: border-box; display: block;
             background: var(--input-bg); border: 0.5px solid var(--glass-stroke);
-            border-radius: var(--radius-xs); font-size: 12.5px; color: var(--text-primary);
+            border-radius: var(--radius-xs); font-size: 12.5px; line-height: 1.55; color: var(--text-primary);
             outline: none; font-family: var(--font);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
             transition: all var(--transition);
             -webkit-appearance: none; appearance: none;
         }
-        .diag-card .batch-row input::placeholder { color: var(--text-quaternary); }
-        .diag-card .batch-row input:focus {
+        .diag-textarea::placeholder { color: var(--text-quaternary); }
+        .diag-textarea:focus {
             border-color: rgba(47, 111, 237, 0.55);
             box-shadow: 0 0 0 3.5px rgba(47, 111, 237, 0.12), inset 0 1px 0 #fff;
             background: rgba(255, 255, 255, 0.94);
         }
-        .diag-card .batch-row .btn { min-height: 34px; padding: 7px 13px; }
+        .diag-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .diag-actions .btn { min-height: 34px; padding: 7px 11px; flex: 1; white-space: nowrap; font-size: 12.5px; }
+        .diag-actions .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .diag-summary {
+            margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 11.5px; line-height: 1.5;
+            background: var(--glass-1); border: 0.5px solid var(--glass-stroke); color: var(--text-secondary);
+        }
+        .diag-summary.hidden { display: none; }
+        .diag-batch-result {
+            margin-top: 10px; padding: 9px 11px; border-radius: 11px;
+            background: var(--glass-1); border: 0.5px solid var(--glass-stroke);
+        }
+        .diag-batch-result.hidden { display: none; }
+        .diag-batch-head { font-size: 12.5px; font-weight: 700; margin-bottom: 5px; line-height: 1.45; }
+        .diag-batch-head.ok { color: #0b6b3d; }
+        .diag-batch-head.warn { color: #8a4a05; }
+        .diag-batch-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
+        .diag-batch-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; line-height: 1.45; }
+        .diag-batch-row .oid { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--text-primary); }
+        .diag-batch-row .err { color: #a11; word-break: break-all; }
         .diag-result { margin-top: 10px; }
+        .diag-order {
+            margin-bottom: 10px; padding: 10px 11px; border-radius: 12px;
+            background: var(--glass-1); border: 0.5px solid var(--glass-stroke);
+        }
+        .diag-order:last-child { margin-bottom: 0; }
+        .diag-order-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .diag-order-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+        .diag-order-oid {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 13px; font-weight: 700; color: var(--text-primary); word-break: break-all;
+        }
+        .diag-order-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+        .diag-order-badge.ok { background: rgba(15, 122, 69, 0.10); color: #0b6b3d; }
+        .diag-order-badge.warn { background: rgba(180, 83, 9, 0.11); color: #8a4a05; }
+        .diag-order-badge.error { background: rgba(190, 40, 40, 0.10); color: #a11; }
+        .diag-order-badge.info { background: rgba(47, 111, 237, 0.10); color: #2257c4; }
+        .diag-order-badge.loading { background: rgba(115, 124, 140, 0.12); color: var(--text-secondary); }
+        .diag-order-actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .diag-order-actions .btn { padding: 4px 10px; font-size: 11px; min-height: 26px; border-radius: 8px; }
+        .diag-order-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .diag-block { margin-bottom: 10px; padding: 9px 11px; border-radius: 11px; background: var(--glass-1); border: 0.5px solid var(--glass-stroke); }
         .diag-block:last-child { margin-bottom: 0; }
         .diag-block-title { font-size: 11px; color: var(--text-tertiary); font-weight: 700; margin-bottom: 6px; }
@@ -802,6 +841,10 @@
         .diag-issue.ok { background: rgba(15,122,69,0.09); color: #0b6b3d; }
         .diag-issue.warn { background: rgba(180,83,9,0.10); color: #8a4a05; }
         .diag-issue.error { background: rgba(190,40,40,0.10); color: #a11; }
+        .diag-sub { margin-top: 8px; padding-top: 8px; border-top: 0.5px dashed var(--glass-stroke); }
+        .diag-sub-title { font-size: 10.5px; color: var(--text-tertiary); font-weight: 700; margin-bottom: 5px; letter-spacing: 0.2px; }
+        .diag-logs { max-height: 132px; overflow: auto; -webkit-overflow-scrolling: touch; }
+        .diag-note { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.5; margin-top: 6px; }
         .diag-empty { font-size: 12px; color: var(--text-tertiary); text-align: center; padding: 14px 0; }
 
         /* ===== 原生下拉框换成 iOS 细箭头（覆盖系统粗三角） ===== */
@@ -1034,8 +1077,8 @@
             <div data-page-node-id="KmSSGuJJlWjUH54DHFYPP5" class="ios-card">
                 <!-- 合并卡片：释放链接在上，拉黑号码在下 -->
                 <div data-page-node-id="57hCccqm7NjfHLh19Sy6xE" class="batch-row">
-                    <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号 <span class="label-sub">· 释放链接</span></label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx"></div>
-                    <button data-page-node-id="UKtAtMYDmJakAxBLlycx2k" class="btn btn-danger" onclick="lockOrder()">释放</button>
+                    <div data-page-node-id="N1wp57ZRdoZgDLTiRF2ybr" class="form-group"><label data-page-node-id="8bokxSjEAHI9GYS9KTE0o7">订单号 <span class="label-sub">· 释放链接（可粘贴多个/链接）</span></label><input data-page-node-id="L27nEGW57pV5iuapipyRnI" type="text" id="lockOid" placeholder="HZxxxxx，支持多个订单号或取号网址"></div>
+                    <button data-page-node-id="UKtAtMYDmJakAxBLlycx2k" class="btn btn-danger" id="lockReleaseBtn" onclick="lockOrder()">释放</button>
                 </div>
                 <div data-page-node-id="Z5qTmXyhT21ReyYdeBmacC" id="lockResult" class="hidden alert"></div>
 
@@ -1182,12 +1225,16 @@
             <div class="ios-card diag-card">
                 <div class="ios-card-header">
                     <span class="ios-card-title"><span class="emoji">🔍</span> 订单诊断</span>
-                    <span class="ios-card-sub">输入订单号或链接</span>
+                    <span class="ios-card-sub">自动提取订单号 · 支持批量</span>
                 </div>
-                <div class="batch-row">
-                    <input type="text" id="diagTarget" placeholder="粘贴订单号或完整链接" style="min-width:0;flex:1">
-                    <button class="btn btn-primary" onclick="runDiagnose()">诊断</button>
+                <textarea id="diagTarget" class="diag-textarea" rows="3" placeholder="粘贴任意内容（取号网址、聊天记录等），自动提取其中的订单号，可同时识别多个..."></textarea>
+                <div class="diag-actions">
+                    <button class="btn btn-primary" id="diagRunBtn" onclick="runDiagnose()">🔍 批量诊断</button>
+                    <button class="btn btn-danger" id="diagReleaseBtn" onclick="batchReleaseFromInput()">批量释放</button>
+                    <button class="btn btn-secondary" onclick="clearDiagnose()">清空</button>
                 </div>
+                <div class="diag-summary hidden" id="diagSummary"></div>
+                <div class="diag-batch-result hidden" id="diagBatchResult"></div>
                 <div class="diag-result" id="diagResult"></div>
             </div>
         </div>
@@ -2229,26 +2276,85 @@
                 };
 
                 window.lockOrder = async function(oid) {
-                    const oidToLock = oid || document.getElementById('lockOid').value.trim();
-                    if (!oidToLock) { showToast('⚠️ 请输入订单号'); return; }
-                    const curCfg = getStoredConfig(); const resultDiv = document.getElementById('lockResult');
-                    try {
-                        const resp = await fetch(`${API_BASE}?action=lockOrder&oid=${encodeURIComponent(oidToLock)}&sid=${curCfg.sid}`);
-                        const data = await readJson(resp); resultDiv.classList.remove('hidden');
-                        if (data.success) {
-                            resultDiv.textContent = '✅ 该链接已被释放'; resultDiv.className = 'alert alert-success'; showToast('✅ 已释放订单 ' + oidToLock);
-                            // 从输入框发起释放时，成功后自动清空订单号，方便连续释放
-                            if (!oid) {
-                                const lockInput = document.getElementById('lockOid');
-                                if (lockInput) lockInput.value = '';
+                    const fromInput = !oid;
+                    const lockInput = document.getElementById('lockOid');
+                    const resultDiv = document.getElementById('lockResult');
+                    const raw = fromInput ? String((lockInput && lockInput.value) || '').trim() : String(oid || '');
+                    const oids = extractOrderIds(raw);
+                    if (!oids.length) { showToast('⚠️ 未识别到有效订单号（HZ 开头）'); return; }
+
+                    // 输入里识别到多个订单号：批量释放
+                    if (oids.length > 1) {
+                        if (!confirm(`识别到 ${oids.length} 个订单号，确认批量释放吗？\n释放后买家无法继续接码，此操作不可恢复。`)) return;
+                        const btn = document.getElementById('lockReleaseBtn');
+                        if (btn) { btn.disabled = true; btn.textContent = '释放中…'; }
+                        if (resultDiv) { resultDiv.classList.remove('hidden'); resultDiv.className = 'alert'; resultDiv.textContent = `⏳ 正在批量释放 0/${oids.length}…`; }
+                        try {
+                            let done = 0;
+                            const results = new Array(oids.length);
+                            await runWithConcurrency(oids, 4, async (id, idx) => {
+                                try {
+                                    const data = await releaseOrderApi(id);
+                                    results[idx] = (data && data.success) ? { oid: id, ok: true } : { oid: id, ok: false, error: (data && data.error) || '释放失败' };
+                                } catch (e) {
+                                    results[idx] = { oid: id, ok: false, error: (e && e.message) || String(e) };
+                                }
+                                done++;
+                                if (resultDiv) resultDiv.textContent = `⏳ 正在批量释放 ${done}/${oids.length}…`;
+                                if (results[idx].ok) markDiagOrderReleased(id);
+                            });
+                            const okList = results.filter(r => r && r.ok);
+                            const failList = results.filter(r => r && !r.ok);
+                            if (resultDiv) {
+                                resultDiv.className = failList.length ? 'alert alert-error' : 'alert alert-success';
+                                let msg = failList.length
+                                    ? `⚠️ 批量释放完成：成功 ${okList.length} 个，失败 ${failList.length} 个`
+                                    : `✅ 已释放 ${okList.length} 个订单`;
+                                if (failList.length) {
+                                    msg += '（失败：' + failList.slice(0, 5).map(f => `${f.oid} ${f.error}`).join('；') + (failList.length > 5 ? '…' : '') + '）';
+                                }
+                                resultDiv.textContent = msg;
                             }
+                            if (lockInput) lockInput.value = failList.length ? failList.map(f => f.oid).join('，') : '';
+                            showToast(failList.length ? `⚠️ 释放完成：成功 ${okList.length}，失败 ${failList.length}` : `✅ 已释放 ${okList.length} 个订单`, 2600);
+                            window.recordLoaded = false; window.loadActiveOrders(true);
+                            if (document.getElementById('tab-record').classList.contains('active')) { window.loadRecords(); }
+                            if (resultDiv) setTimeout(() => resultDiv.classList.add('hidden'), 6000);
+                        } catch (e) {
+                            showToast('⚠️ 请求失败：' + ((e && e.message) || e));
+                        } finally {
+                            if (btn) { btn.disabled = false; btn.textContent = '释放'; }
+                        }
+                        return;
+                    }
+
+                    // 单个订单释放
+                    const oidToLock = oids[0];
+                    try {
+                        const data = await releaseOrderApi(oidToLock);
+                        if (resultDiv) resultDiv.classList.remove('hidden');
+                        if (data && data.success) {
+                            if (resultDiv) { resultDiv.textContent = '✅ 该链接已被释放'; resultDiv.className = 'alert alert-success'; }
+                            markDiagOrderReleased(oidToLock);
+                            showToast('✅ 已释放订单 ' + oidToLock);
+                            // 从输入框发起释放时，成功后自动清空订单号，方便连续释放
+                            if (fromInput && lockInput) lockInput.value = '';
                             window.recordLoaded = false; window.loadActiveOrders(true);
                             if (document.getElementById('tab-record').classList.contains('active')) { window.loadRecords(); }
                         } else {
-                            resultDiv.textContent = '❌ ' + (data.error || '操作失败'); resultDiv.className = 'alert alert-error'; showToast('⚠️ ' + (data.error || '释放失败'));
+                            if (resultDiv) { resultDiv.textContent = '❌ ' + ((data && data.error) || '操作失败'); resultDiv.className = 'alert alert-error'; }
+                            showToast('⚠️ ' + ((data && data.error) || '释放失败'));
                         }
-                        setTimeout(() => resultDiv.classList.add('hidden'), 3000);
-                    } catch (e) { showToast('⚠️ 请求失败：' + e.message); }
+                        if (resultDiv) setTimeout(() => resultDiv.classList.add('hidden'), 3000);
+                    } catch (e) {
+                        if (resultDiv) {
+                            resultDiv.classList.remove('hidden');
+                            resultDiv.textContent = '❌ ' + ((e && e.message) || '请求失败');
+                            resultDiv.className = 'alert alert-error';
+                            setTimeout(() => resultDiv.classList.add('hidden'), 3000);
+                        }
+                        showToast('⚠️ 请求失败：' + ((e && e.message) || e));
+                    }
                 };
 
                 // 记录列表里点「释放」：先确认，再复用 lockOrder 的请求与刷新逻辑
@@ -2597,66 +2703,409 @@
                 };
 
                 /* ============================================================
-                 *  订单诊断
+                 *  订单诊断（批量诊断 + 单项释放/拉黑）
                  * ============================================================ */
-                window.runDiagnose = async function() {
-                    const input = document.getElementById('diagTarget');
-                    const result = document.getElementById('diagResult');
-                    const target = String((input && input.value) || '').trim();
-                    if (!target) { showToast('⚠️ 请输入订单号或链接'); return; }
-                    if (result) result.innerHTML = '<div class="diag-empty">🔍 正在诊断…</div>';
-                    try {
-                        const data = await fetchWithTimeout(
-                            `${API_BASE}?action=diagnoseOrder&target=${encodeURIComponent(target)}`, 10000
-                        );
-                        if (!data || data.success !== true) throw new Error((data && data.error) || '诊断失败');
-                        if (!data.found) {
-                            if (result) result.innerHTML = `<div class="diag-empty">⚠️ ${dashEsc(data.message || '未找到该订单')}</div>`;
-                            return;
-                        }
-                        const o = data.order || {};
-                        const fmt = (t) => t ? new Date(Number(t) + 8 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19) : '—';
-                        const rows = [
-                            ['订单号', data.oid],
-                            ['状态', `${o.statusText || o.status || '—'}（${o.status || '—'}）`],
-                            ['项目 ID', `${o.sid || '未配置'}${o.sidSource === 'order' ? '（订单已固化）' : o.sidSource === 'cloud' ? '（取自云端）' : ''}`],
-                            ['手机号', o.phone || '尚未取号'],
-                            ['验证码', o.code || '—'],
-                            ['创建时间', fmt(o.createdAt)],
-                            ['取号时间', fmt(o.phoneAssignedAt)],
-                            ['接码时间', fmt(o.doneTime)],
-                            ['号码来源', o.fromPool ? '号池复用' : '平台实时'],
-                            ['有效期', `${o.ttlSec || '—'} 秒`],
-                            ['接码进度', o.multi ? `${o.recvCount || 0} / ${o.maxRecv || 0}（剩余 ${o.remaining || 0}）` : '单次接码']
-                        ];
-                        let html = '<div class="diag-block"><div class="diag-block-title">订单信息</div><div class="diag-grid">';
-                        rows.forEach(([k, v]) => { html += `<div class="k">${dashEsc(k)}</div><div class="v">${dashEsc(v)}</div>`; });
-                        html += '</div></div>';
+                const DIAG_MAX_BATCH = 50;
+                window.diagItems = [];          // { oid, state: 'loading'|'ok'|'notfound'|'error', data, error, message, released, releasing, blocking, blocked }
+                window.diagRunning = false;
+                window.diagTruncated = 0;
+                let diagRunToken = 0;
 
-                        html += '<div class="diag-block"><div class="diag-block-title">诊断结论</div>';
-                        (Array.isArray(data.issues) ? data.issues : []).forEach(i => {
-                            html += `<div class="diag-issue ${dashEsc(i.level || 'info')}">${dashEsc(i.text || '')}</div>`;
-                        });
+                // 从任意文本（取号网址、聊天记录等）中提取所有订单号并去重
+                function extractOrderIds(text) {
+                    const s = String(text == null ? '' : text);
+                    const re = /(?:^|[^A-Za-z0-9])(HZ[A-Z0-9]{6,20})(?![A-Za-z0-9])/gi;
+                    const seen = new Set();
+                    const out = [];
+                    let m;
+                    while ((m = re.exec(s)) !== null) {
+                        const id = String(m[1] || '').toUpperCase();
+                        if (id && !seen.has(id)) { seen.add(id); out.push(id); }
+                    }
+                    return out;
+                }
+
+                async function runWithConcurrency(items, limit, worker) {
+                    const list = items || [];
+                    if (!list.length) return;
+                    let cursor = 0;
+                    const n = Math.min(Math.max(1, limit || 1), list.length);
+                    const runners = [];
+                    for (let k = 0; k < n; k++) {
+                        runners.push((async () => {
+                            while (cursor < list.length) {
+                                const idx = cursor++;
+                                await worker(list[idx], idx);
+                            }
+                        })());
+                    }
+                    await Promise.all(runners);
+                }
+
+                async function releaseOrderApi(oid) {
+                    const curCfg = getStoredConfig();
+                    return await fetchWithTimeout(
+                        `${API_BASE}?action=lockOrder&oid=${encodeURIComponent(oid)}&sid=${encodeURIComponent((curCfg && curCfg.sid) || '')}`,
+                        12000
+                    );
+                }
+
+                function hideDiagBatchResult() {
+                    const box = document.getElementById('diagBatchResult');
+                    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+                }
+
+                function setDiagBusy(busy) {
+                    window.diagRunning = !!busy;
+                    const btn = document.getElementById('diagRunBtn');
+                    if (btn) {
+                        btn.disabled = !!busy;
+                        btn.textContent = busy ? '⏳ 诊断中…' : '🔍 批量诊断';
+                    }
+                }
+
+                function updateDiagSummary() {
+                    const el = document.getElementById('diagSummary');
+                    if (!el) return;
+                    const items = window.diagItems || [];
+                    if (!items.length) { el.classList.add('hidden'); el.textContent = ''; return; }
+                    const total = items.length;
+                    const loading = items.filter(i => i.state === 'loading').length;
+                    const ok = items.filter(i => i.state === 'ok').length;
+                    const notfound = items.filter(i => i.state === 'notfound').length;
+                    const error = items.filter(i => i.state === 'error').length;
+                    const released = items.filter(i => i.released || (i.state === 'ok' && i.data && i.data.order && i.data.order.status === 'released')).length;
+                    let text;
+                    if (loading > 0) {
+                        text = `⏳ 正在诊断：已完成 ${total - loading} / ${total}（识别到 ${total} 个订单号）`;
+                    } else {
+                        text = `✅ 诊断完成：共 ${total} 个 · 找到 ${ok} 个`;
+                        if (notfound) text += ` · 未找到 ${notfound} 个`;
+                        if (error) text += ` · 失败 ${error} 个`;
+                        if (released) text += ` · 已释放 ${released} 个`;
+                    }
+                    if (window.diagTruncated > 0) text += `（文本中另有 ${window.diagTruncated} 个超出单次上限未处理）`;
+                    el.textContent = text;
+                    el.classList.remove('hidden');
+                }
+
+                function diagFmtTime(t) {
+                    return t ? new Date(Number(t) + 8 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19) : '—';
+                }
+
+                function diagCardHtml(item) {
+                    const oid = String(item.oid || '');
+                    const safeOid = /^HZ[A-Z0-9]{6,20}$/.test(oid) ? oid : '';
+                    if (!safeOid) return '';
+                    const esc = dashEsc;
+                    let badgeHtml = '';
+                    let bodyHtml = '';
+                    let actionsHtml = '';
+
+                    if (item.state === 'loading') {
+                        badgeHtml = '<span class="diag-order-badge loading">⏳ 诊断中…</span>';
+                        bodyHtml = '<div class="diag-note" style="margin-top:0">正在读取订单数据…</div>';
+                    } else if (item.state === 'notfound') {
+                        badgeHtml = '<span class="diag-order-badge warn">未找到</span>';
+                        bodyHtml = `<div class="diag-note" style="margin-top:0">⚠️ ${esc(item.message || '未找到该订单，请确认订单号是否正确，或该订单已被清理。')}</div>`;
+                    } else if (item.state === 'error') {
+                        badgeHtml = '<span class="diag-order-badge error">诊断失败</span>';
+                        bodyHtml = `<div class="diag-note" style="margin-top:0">⚠️ ${esc(item.error || '诊断失败')}</div>`;
+                    } else {
+                        const data = item.data || {};
+                        const o = data.order || {};
+                        const released = !!item.released || o.status === 'released';
+                        const level = released ? 'warn' : (o.statusLevel || 'info');
+                        const statusMap = { new: '待取号', active: '进行中', done: '已接码', expired: '已过期', released: '已释放', invalid: '无效' };
+                        const statusLabel = released ? '已释放' : (statusMap[o.status] || o.status || '未知');
+                        badgeHtml = `<span class="diag-order-badge ${esc(level)}">${esc(statusLabel)}</span>`;
+
+                        const phone = String(o.phone || '');
+                        const safePhone = /^1\d{10}$/.test(phone) ? phone : '';
+                        const releaseDisabled = released || item.releasing || item.blocking;
+                        const releaseText = released ? '已释放' : (item.releasing ? '释放中…' : '释放');
+                        const blockDisabled = !safePhone || item.blocked || item.blocking || item.releasing;
+                        const blockText = item.blocked ? '已拉黑' : (item.blocking ? '拉黑中…' : '拉黑');
+                        actionsHtml = `<div class="diag-order-actions">
+                            <button class="btn btn-danger btn-sm"${releaseDisabled ? ' disabled' : ''} onclick="releaseDiagOrder('${safeOid}')">${releaseText}</button>
+                            <button class="btn btn-secondary btn-sm"${blockDisabled ? ' disabled' : ''}${(!safePhone && !item.blocked) ? ' title="该订单暂无可拉黑的手机号"' : ''} onclick="blockDiagPhone('${safeOid}')">${blockText}</button>
+                        </div>`;
+
+                        const rows = [
+                            ['状态', `${o.statusText || o.status || '—'}（${o.status || '—'}）`],
+                            ['手机号', phone || '尚未取号'],
+                            ['验证码', o.code || '—'],
+                            ['项目 ID', `${o.sid || '未配置'}${o.sidSource === 'order' ? '（订单已固化）' : o.sidSource === 'cloud' ? '（取自云端）' : ''}`],
+                            ['接码进度', o.multi ? `${o.recvCount || 0} / ${o.maxRecv || 0}（剩余 ${o.remaining || 0}）` : '单次接码'],
+                            ['创建时间', diagFmtTime(o.createdAt)],
+                            ['取号时间', diagFmtTime(o.phoneAssignedAt)],
+                            ['接码时间', diagFmtTime(o.doneTime)],
+                            ['号码来源', o.fromPool ? '号池复用' : '平台实时'],
+                            ['有效期', `${o.ttlSec || '—'} 秒`]
+                        ];
+                        let html = '<div class="diag-grid">';
+                        rows.forEach(([k, v]) => { html += `<div class="k">${esc(k)}</div><div class="v">${esc(v)}</div>`; });
+                        html += '</div>';
+
+                        html += '<div class="diag-sub"><div class="diag-sub-title">诊断结论</div>';
+                        const issues = Array.isArray(data.issues) ? data.issues : [];
+                        if (!issues.length) html += '<div class="diag-note" style="margin-top:0">无</div>';
+                        issues.forEach(i => { html += `<div class="diag-issue ${esc(i.level || 'info')}">${esc(i.text || '')}</div>`; });
                         html += '</div>';
 
                         const logs = Array.isArray(data.logs) ? data.logs : [];
-                        html += `<div class="diag-block"><div class="diag-block-title">号码记录（${logs.length}）</div>`;
+                        html += `<div class="diag-sub"><div class="diag-sub-title">号码记录（${logs.length}）</div>`;
                         if (!logs.length) {
-                            html += '<div class="diag-empty" style="padding:6px 0">暂无号码日志</div>';
+                            html += '<div class="diag-note" style="margin-top:0">暂无号码日志</div>';
                         } else {
+                            html += '<div class="diag-logs">';
                             logs.forEach(l => {
                                 const t = l.time ? new Date(l.time).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '—';
-                                html += `<div class="diag-grid" style="margin-bottom:4px"><div class="k">${dashEsc(t)}</div><div class="v">${dashEsc(l.phone || '')} · ${dashEsc(l.action || '')}</div></div>`;
+                                html += `<div class="diag-grid" style="margin-bottom:3px"><div class="k">${esc(t)}</div><div class="v">${esc(l.phone || '')} · ${esc(l.action || '')}</div></div>`;
                             });
+                            html += '</div>';
                         }
                         html += '</div>';
 
-                        html += `<div class="diag-block" style="font-size:11px;color:var(--text-tertiary)">活跃索引：${data.inActiveIndex ? '是' : '否'} · 号池状态：${dashEsc((data.pool && data.pool.status) || '未入池')}</div>`;
-
-                        if (result) result.innerHTML = html;
-                    } catch (e) {
-                        if (result) result.innerHTML = `<div class="diag-empty">⚠️ 诊断失败：${dashEsc((e && e.message) || e)}</div>`;
+                        html += `<div class="diag-note">活跃索引：${data.inActiveIndex ? '是' : '否'} · 号池状态：${esc((data.pool && data.pool.status) || '未入池')}</div>`;
+                        bodyHtml = html;
                     }
+
+                    return `<div class="diag-order" id="diag-card-${safeOid}">
+                        <div class="diag-order-head">
+                            <div class="diag-order-title"><span class="diag-order-oid">${esc(oid)}</span>${badgeHtml}</div>
+                            ${actionsHtml}
+                        </div>
+                        ${bodyHtml}
+                    </div>`;
+                }
+
+                function renderDiagCard(oid) {
+                    const item = (window.diagItems || []).find(x => x.oid === oid);
+                    const el = document.getElementById('diag-card-' + oid);
+                    if (!item || !el) return;
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = diagCardHtml(item);
+                    const fresh = tmp.firstElementChild;
+                    if (fresh) el.replaceWith(fresh);
+                }
+
+                function renderDiagResults() {
+                    const result = document.getElementById('diagResult');
+                    if (!result) return;
+                    if (!window.diagItems.length) { result.innerHTML = ''; updateDiagSummary(); return; }
+                    result.innerHTML = window.diagItems.map(diagCardHtml).join('');
+                    updateDiagSummary();
+                }
+
+                // 本地同步：订单已被释放（供诊断卡片、批量释放、释放输入框共用）
+                function markDiagOrderReleased(oid) {
+                    const item = (window.diagItems || []).find(x => x.oid === oid);
+                    if (!item) return;
+                    item.released = true;
+                    item.releasing = false;
+                    if (item.state === 'ok' && item.data && item.data.order) {
+                        item.data.order.status = 'released';
+                        item.data.order.statusText = '已被管理员释放，用户无法继续取号';
+                        item.data.order.statusLevel = 'warn';
+                        item.data.order.phone = '';
+                        item.data.order.code = '';
+                    }
+                    renderDiagCard(oid);
+                    updateDiagSummary();
+                }
+
+                window.runDiagnose = async function() {
+                    if (window.diagRunning) { showToast('⏳ 正在诊断中，请稍候…'); return; }
+                    const input = document.getElementById('diagTarget');
+                    const result = document.getElementById('diagResult');
+                    const raw = String((input && input.value) || '');
+                    const allOids = extractOrderIds(raw);
+                    window.diagTruncated = 0;
+                    hideDiagBatchResult();
+                    if (!allOids.length) {
+                        window.diagItems = [];
+                        if (result) result.innerHTML = '<div class="diag-empty">⚠️ 未识别到订单号（格式：HZ 开头 + 6~20 位字母数字，可粘贴取号网址或任意文本）</div>';
+                        updateDiagSummary();
+                        showToast('⚠️ 未识别到订单号');
+                        return;
+                    }
+                    let oids = allOids;
+                    if (oids.length > DIAG_MAX_BATCH) {
+                        window.diagTruncated = oids.length - DIAG_MAX_BATCH;
+                        oids = oids.slice(0, DIAG_MAX_BATCH);
+                        showToast(`单次最多诊断 ${DIAG_MAX_BATCH} 个，已取前 ${DIAG_MAX_BATCH} 个`, 2800);
+                    }
+                    const token = ++diagRunToken;
+                    setDiagBusy(true);
+                    window.diagItems = oids.map(oid => ({
+                        oid, state: 'loading', data: null, error: '', message: '',
+                        released: false, releasing: false, blocking: false, blocked: false
+                    }));
+                    renderDiagResults();
+
+                    const list = window.diagItems.slice();
+                    await runWithConcurrency(list, 4, async (item) => {
+                        try {
+                            const data = await fetchWithTimeout(
+                                `${API_BASE}?action=diagnoseOrder&target=${encodeURIComponent(item.oid)}`, 12000
+                            );
+                            if (token !== diagRunToken) return;
+                            if (!data || data.success !== true) throw new Error((data && data.error) || '诊断失败');
+                            if (data.found) {
+                                item.state = 'ok'; item.data = data;
+                                if (item.released && data.order) {
+                                    data.order.status = 'released';
+                                    data.order.statusText = '已被管理员释放，用户无法继续取号';
+                                    data.order.statusLevel = 'warn';
+                                    data.order.phone = '';
+                                    data.order.code = '';
+                                }
+                            } else { item.state = 'notfound'; item.message = data.message || '未找到该订单'; }
+                        } catch (e) {
+                            if (token !== diagRunToken) return;
+                            item.state = 'error';
+                            item.error = (e && e.message) || String(e);
+                        }
+                        if (token !== diagRunToken) return;
+                        renderDiagCard(item.oid);
+                        updateDiagSummary();
+                    });
+                    if (token !== diagRunToken) return;
+                    setDiagBusy(false);
+                    updateDiagSummary();
+                    const ok = list.filter(i => i.state === 'ok').length;
+                    const miss = list.filter(i => i.state !== 'ok').length;
+                    showToast(miss ? `✅ 诊断完成：找到 ${ok} 个，${miss} 个未找到/失败` : `✅ 诊断完成：共 ${ok} 个订单`, 2600);
+                };
+
+                // 诊断卡片上的「释放」
+                window.releaseDiagOrder = async function(oid) {
+                    const item = (window.diagItems || []).find(x => x.oid === oid);
+                    if (!item) return;
+                    if (item.released || (item.state === 'ok' && item.data && item.data.order && item.data.order.status === 'released')) {
+                        showToast('该订单已释放');
+                        return;
+                    }
+                    if (item.releasing || item.blocking) return;
+                    if (!confirm(`确定释放订单 ${oid} 吗？释放后买家无法继续接码，此操作不可恢复。`)) return;
+                    item.releasing = true;
+                    renderDiagCard(oid);
+                    try {
+                        const data = await releaseOrderApi(oid);
+                        if (data && data.success) {
+                            markDiagOrderReleased(oid);
+                            showToast('✅ 已释放订单 ' + oid);
+                            window.recordLoaded = false; window.loadActiveOrders(true);
+                            if (document.getElementById('tab-record').classList.contains('active')) { window.loadRecords(); }
+                        } else {
+                            item.releasing = false;
+                            renderDiagCard(oid);
+                            showToast('⚠️ ' + ((data && data.error) || '释放失败'));
+                        }
+                    } catch (e) {
+                        item.releasing = false;
+                        renderDiagCard(oid);
+                        showToast('⚠️ 释放失败：' + ((e && e.message) || e));
+                    }
+                };
+
+                // 诊断卡片上的「拉黑」
+                window.blockDiagPhone = async function(oid) {
+                    const item = (window.diagItems || []).find(x => x.oid === oid);
+                    if (!item || item.state !== 'ok') return;
+                    const o = (item.data && item.data.order) || {};
+                    const phone = String(o.phone || '');
+                    if (!/^1\d{10}$/.test(phone)) { showToast('⚠️ 该订单暂无可拉黑的手机号'); return; }
+                    if (item.blocked) { showToast('该号码已拉黑'); return; }
+                    if (item.blocking || item.releasing) return;
+                    if (!confirm(`确认将订单 ${oid} 的号码 ${phone} 拉入平台黑名单？拉黑后该号不会再被取到。`)) return;
+                    item.blocking = true;
+                    renderDiagCard(oid);
+                    try {
+                        const data = await fetchWithTimeout(`${API_BASE}?action=blockPhone&phone=${encodeURIComponent(phone)}`, 12000);
+                        if (data && data.success) {
+                            item.blocking = false;
+                            item.blocked = true;
+                            renderDiagCard(oid);
+                            showToast('✅ 已拉黑 ' + phone);
+                            window.recordLoaded = false; window.loadActiveOrders(true);
+                        } else {
+                            item.blocking = false;
+                            renderDiagCard(oid);
+                            showToast('⚠️ ' + ((data && data.error) || '拉黑失败'));
+                        }
+                    } catch (e) {
+                        item.blocking = false;
+                        renderDiagCard(oid);
+                        showToast('⚠️ 拉黑失败：' + ((e && e.message) || e));
+                    }
+                };
+
+                // 直接从文本框提取订单号并批量释放（不需要先诊断）
+                window.batchReleaseFromInput = async function() {
+                    const input = document.getElementById('diagTarget');
+                    const btn = document.getElementById('diagReleaseBtn');
+                    const box = document.getElementById('diagBatchResult');
+                    const raw = String((input && input.value) || '');
+                    const allOids = extractOrderIds(raw);
+                    if (!allOids.length) { showToast('⚠️ 未识别到订单号（HZ 开头）'); return; }
+                    let oids = allOids;
+                    let cut = 0;
+                    if (oids.length > DIAG_MAX_BATCH) { cut = oids.length - DIAG_MAX_BATCH; oids = oids.slice(0, DIAG_MAX_BATCH); }
+                    if (!confirm(`识别到 ${oids.length} 个订单号${cut ? '（另有 ' + cut + ' 个超出单次上限未处理）' : ''}，确认批量释放吗？\n释放后买家无法继续接码，此操作不可恢复。`)) return;
+                    if (btn) { btn.disabled = true; btn.textContent = '释放中…'; }
+                    if (box) { box.classList.remove('hidden'); box.innerHTML = `<div class="diag-note" style="margin-top:0">⏳ 正在批量释放 0/${oids.length}…</div>`; }
+                    try {
+                        let done = 0;
+                        const results = new Array(oids.length);
+                        await runWithConcurrency(oids, 4, async (oid, idx) => {
+                            try {
+                                const data = await releaseOrderApi(oid);
+                                results[idx] = (data && data.success) ? { oid, ok: true } : { oid, ok: false, error: (data && data.error) || '释放失败' };
+                            } catch (e) {
+                                results[idx] = { oid, ok: false, error: (e && e.message) || String(e) };
+                            }
+                            done++;
+                            if (results[idx].ok) markDiagOrderReleased(oid);
+                            if (box) box.innerHTML = `<div class="diag-note" style="margin-top:0">⏳ 正在批量释放 ${done}/${oids.length}…</div>`;
+                        });
+                        const okList = results.filter(r => r && r.ok);
+                        const failList = results.filter(r => r && !r.ok);
+                        let html = `<div class="diag-batch-head ${failList.length ? 'warn' : 'ok'}">${failList.length ? `⚠️ 批量释放完成：成功 ${okList.length} 个，失败 ${failList.length} 个` : `✅ 已释放全部 ${okList.length} 个订单`}</div>`;
+                        if (failList.length) {
+                            html += '<div class="diag-batch-list">' + failList.map(f => `<div class="diag-batch-row"><span class="oid">${dashEsc(f.oid)}</span><span class="err">${dashEsc(f.error)}</span></div>`).join('') + '</div>';
+                            if (input) input.value = failList.map(f => f.oid).join('\n');
+                        } else if (input) {
+                            input.value = '';
+                        }
+                        if (cut) html += `<div class="diag-note">另有 ${cut} 个订单号超出单次上限（${DIAG_MAX_BATCH}）未处理。</div>`;
+                        if (box) box.innerHTML = html;
+                        showToast(failList.length ? `⚠️ 释放完成：成功 ${okList.length}，失败 ${failList.length}` : `✅ 已释放 ${okList.length} 个订单`, 2800);
+                        window.recordLoaded = false; window.loadActiveOrders(true);
+                        if (document.getElementById('tab-record').classList.contains('active')) { window.loadRecords(); }
+                    } catch (e) {
+                        if (box) {
+                            box.classList.remove('hidden');
+                            box.innerHTML = `<div class="diag-batch-head warn">⚠️ 批量释放异常：${dashEsc((e && e.message) || e)}</div>`;
+                        }
+                        showToast('⚠️ 批量释放失败：' + ((e && e.message) || e));
+                    } finally {
+                        if (btn) { btn.disabled = false; btn.textContent = '批量释放'; }
+                    }
+                };
+
+                window.clearDiagnose = function() {
+                    diagRunToken++;
+                    window.diagItems = [];
+                    window.diagTruncated = 0;
+                    setDiagBusy(false);
+                    const input = document.getElementById('diagTarget');
+                    if (input) input.value = '';
+                    const result = document.getElementById('diagResult');
+                    if (result) result.innerHTML = '';
+                    hideDiagBatchResult();
+                    updateDiagSummary();
                 };
 
                 /* ============================================================

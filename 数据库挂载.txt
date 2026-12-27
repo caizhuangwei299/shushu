@@ -1,0 +1,50 @@
+CREATE TABLE IF NOT EXISTS orders (
+  oid TEXT PRIMARY KEY,
+  status TEXT DEFAULT 'new',
+  sid TEXT,
+  assigned_phone TEXT,
+  phone TEXT,
+  expire INTEGER,
+  code TEXT,
+  from_pool INTEGER DEFAULT 0,
+  created_at INTEGER,
+  done_time INTEGER,
+  phone_assigned_at INTEGER,
+  filters_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS phone_pool (
+  phone TEXT PRIMARY KEY,
+  status TEXT DEFAULT 'available',
+  oid TEXT,
+  expire INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS cards (
+  key TEXT PRIMARY KEY,
+  type TEXT,
+  duration INTEGER,
+  activated INTEGER DEFAULT 0,
+  activated_at INTEGER,
+  expire_at INTEGER,
+  created_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS active_orders (
+  oid TEXT PRIMARY KEY,
+  phone TEXT,
+  expire INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS kv_store (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS phone_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT,
+  oid TEXT,
+  action TEXT,
+  time TEXT
+);
