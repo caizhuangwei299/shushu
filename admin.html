@@ -1670,23 +1670,70 @@
                 }
             }
 
-            window.toggleBaseConfig = function() {
+            // ===== 基础配置默认状态：电脑端（≥960px）默认展开，手机/平板（<960px）默认收起 =====
+            const BASE_CONFIG_DESKTOP_MQ = '(min-width: 960px)';
+            let baseConfigUserToggled = false;
+
+            function isBaseConfigDesktop() {
+                return !!(window.matchMedia && window.matchMedia(BASE_CONFIG_DESKTOP_MQ).matches);
+            }
+
+            // 套用展开/收起状态：animate=false 直接到位（初始化/断点切换用），animate=true 走高度动画
+            function applyBaseConfigState(open, animate) {
                 const content = document.getElementById('baseConfigContent');
                 const icon = document.getElementById('baseConfigToggleIcon');
                 const card = document.getElementById('baseConfigCard');
                 if (!content) return;
 
-                const willOpen = !content.classList.contains('is-open');
-
                 if (icon) {
-                    icon.classList.toggle('is-open', willOpen);
+                    icon.classList.toggle('is-open', open);
                     const label = icon.querySelector('.toggle-label');
-                    if (label) label.textContent = willOpen ? '收起' : '展开';
+                    if (label) label.textContent = open ? '收起' : '展开';
                 }
-                if (card) card.classList.toggle('is-collapsed', !willOpen);
+                if (card) card.classList.toggle('is-collapsed', !open);
 
-                animateCollapse(content, willOpen);
+                if (animate) {
+                    animateCollapse(content, open);
+                    return;
+                }
+                if (content.__collapseTimer) {
+                    clearTimeout(content.__collapseTimer);
+                    content.__collapseTimer = null;
+                }
+                content.style.transition = 'none';
+                if (open) {
+                    content.classList.add('is-open');
+                    content.style.maxHeight = 'none';
+                } else {
+                    content.classList.remove('is-open');
+                    content.style.maxHeight = '0px';
+                }
+                void content.offsetHeight;
+                content.style.transition = '';
+            }
+
+            window.initBaseConfigDefault = function(resetUserToggle) {
+                if (resetUserToggle) baseConfigUserToggled = false;
+                if (!baseConfigUserToggled) applyBaseConfigState(isBaseConfigDesktop(), false);
             };
+
+            window.toggleBaseConfig = function() {
+                const content = document.getElementById('baseConfigContent');
+                if (!content) return;
+                baseConfigUserToggled = true;
+                applyBaseConfigState(!content.classList.contains('is-open'), true);
+            };
+
+            // 窗口宽度跨过 960px 断点时自动切换默认状态（用户手动点过则不打扰）
+            if (window.matchMedia) {
+                const baseConfigMq = window.matchMedia(BASE_CONFIG_DESKTOP_MQ);
+                const onBaseConfigMqChange = function(e) {
+                    if (baseConfigUserToggled) return;
+                    applyBaseConfigState(!!e.matches, true);
+                };
+                if (baseConfigMq.addEventListener) baseConfigMq.addEventListener('change', onBaseConfigMqChange);
+                else if (baseConfigMq.addListener) baseConfigMq.addListener(onBaseConfigMqChange);
+            }
 
             // ===== 密码锁屏 =====
             // 密码不在前端源码里保存明文：登录密码哈希在 D1（默认 qq123654），
@@ -2097,6 +2144,8 @@
                 applyConfigToForm(getStoredConfig());
                 applyStoredTtl();
                 applyStoredMaxRecv();
+                // 基础配置：电脑端默认展开方便操作，手机端默认收起省空间
+                if (typeof window.initBaseConfigDefault === 'function') window.initBaseConfigDefault(true);
                 // 输入多次接码次数时即时生效并同步缓存，避免填了次数但忘记点保存
                 const maxRecvInput = document.getElementById('customMaxRecv');
                 if (maxRecvInput) {
