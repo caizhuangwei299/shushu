@@ -1204,7 +1204,7 @@
                             <span class="hint-inline">≥2 开启多次</span>
                         </div>
                         <div class="batch-row">
-                            <input type="number" id="customMaxRecv" min="1" max="20" value="1" placeholder="1 = 单次接码">
+                            <input type="number" id="customMaxRecv" min="1" max="30" value="1" placeholder="1 = 单次接码">
                             <button class="btn btn-primary" onclick="saveMaxRecvSetting()">保存</button>
                         </div>
                     </div>
@@ -1909,8 +1909,18 @@
                 /* ---------- 倒计时设置（本地保存） ---------- */
                 function getStoredMaxRecv() {
                     let n = parseInt(localStorage.getItem(MAXRECV_KEY), 10);
-                    if (!Number.isFinite(n) || n < 1 || n > 20) n = 1;
+                    if (!Number.isFinite(n) || n < 1 || n > 30) n = 1;
                     return n;
+                }
+
+                // 创建订单时以输入框里的有效值为准，避免填了次数但没点「保存」导致仍按单次创建
+                function getEffectiveMaxRecv() {
+                    const el = document.getElementById('customMaxRecv');
+                    if (el) {
+                        const v = parseInt(el.value, 10);
+                        if (Number.isFinite(v) && v >= 1 && v <= 30) return v;
+                    }
+                    return getStoredMaxRecv();
                 }
 
                 function getStoredReuseMode() {
@@ -1923,7 +1933,7 @@
                 function updateTtlBadge(sec) {
                     const badge = document.getElementById('ttlCurrentBadge');
                     if (!badge) return;
-                    const maxRecv = getStoredMaxRecv();
+                    const maxRecv = getEffectiveMaxRecv();
                     badge.textContent = sec + ' 秒' + (maxRecv >= 2 ? ` · 可接 ${maxRecv} 次` : '');
                 }
 
@@ -1960,7 +1970,7 @@
                     const group = document.getElementById('reuseModeGroup');
                     if (!group) return;
                     // 单次接码时策略无意义，置灰但保留显示，让用户知道有这个功能
-                    const multi = getStoredMaxRecv() >= 2;
+                    const multi = getEffectiveMaxRecv() >= 2;
                     group.style.opacity = multi ? '1' : '0.5';
                     const sw = document.getElementById('reuseSwitch');
                     if (sw) sw.classList.toggle('is-disabled', !multi);
@@ -1968,7 +1978,7 @@
                 }
 
                 window.setReuseMode = function(mode) {
-                    if (getStoredMaxRecv() < 2) {
+                    if (getEffectiveMaxRecv() < 2) {
                         showToast('⚠️ 先把「多次接码」设为 2 以上');
                         return;
                     }
@@ -1988,8 +1998,8 @@
                 window.saveMaxRecvSetting = function() {
                     const el = document.getElementById('customMaxRecv');
                     const n = parseInt(el && el.value, 10);
-                    if (!Number.isFinite(n) || n < 1 || n > 20) {
-                        showToast('⚠️ 接码次数需在 1–20 之间');
+                    if (!Number.isFinite(n) || n < 1 || n > 30) {
+                        showToast('⚠️ 接码次数需在 1–30 之间');
                         return;
                     }
                     try {
@@ -2087,6 +2097,21 @@
                 applyConfigToForm(getStoredConfig());
                 applyStoredTtl();
                 applyStoredMaxRecv();
+                // 输入多次接码次数时即时生效并同步缓存，避免填了次数但忘记点保存
+                const maxRecvInput = document.getElementById('customMaxRecv');
+                if (maxRecvInput) {
+                    maxRecvInput.addEventListener('input', function() {
+                        const v = parseInt(maxRecvInput.value, 10);
+                        if (Number.isFinite(v) && v >= 1 && v <= 30) {
+                            try { localStorage.setItem(MAXRECV_KEY, String(v)); } catch (e) {}
+                            updateReuseModeGroup();
+                            const ttlEl = document.getElementById('customOrderTtl');
+                            let sec = parseInt(ttlEl && ttlEl.value, 10);
+                            if (!Number.isFinite(sec)) sec = 180;
+                            updateTtlBadge(sec);
+                        }
+                    });
+                }
                 const noticeInput = document.getElementById('configCustomNotice');
                 if (noticeInput) noticeInput.addEventListener('input', updateNoticeUI);
 
@@ -2302,7 +2327,7 @@
                     if (Number.isFinite(ttlSec) && ttlSec >= 30 && ttlSec <= 3600) {
                         apiUrl += `&ttl=${ttlSec}`;
                     }
-                    const maxRecv = getStoredMaxRecv();
+                    const maxRecv = getEffectiveMaxRecv();
                     if (maxRecv >= 2) {
                         apiUrl += `&maxRecv=${maxRecv}`;
                         apiUrl += `&reuseMode=${encodeURIComponent(getStoredReuseMode())}`;
