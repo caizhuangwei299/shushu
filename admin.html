@@ -769,38 +769,100 @@
         .reuse-switch.is-disabled { opacity: 0.5; pointer-events: none; }
 
         /* ===== 数据看板卡片 ===== */
-        .dash-card { padding: 12px 12px 13px; }
-        .dash-card .ios-card-header { margin-bottom: 9px; }
-        .dash-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+        .dash-card { padding: 13px 13px 14px; }
+        .dash-card .ios-card-header { margin-bottom: 10px; }
+        .dash-head-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+        .dash-updated { font-size: 10px; color: var(--text-quaternary); white-space: nowrap; }
+        .dash-refresh-btn { font-size: 11px; padding: 4px 8px; min-height: 26px; white-space: nowrap; }
+
+        /* 顶部四个指标 */
+        .dash-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
         .dash-metric {
-            text-align: center; padding: 9px 2px 8px; border-radius: 11px;
+            position: relative; min-width: 0; text-align: left; padding: 9px 9px 10px; border-radius: 12px;
             background: var(--glass-2); border: 0.5px solid var(--glass-stroke);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+            overflow: hidden;
         }
-        .dash-metric .num { font-size: 18px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; line-height: 1.15; }
-        .dash-metric .num.rate { color: #0b6b3d; }
-        .dash-metric .lbl { font-size: 10.5px; color: var(--text-tertiary); margin-top: 3px; }
-        .dash-chart { margin-top: 10px; padding-top: 9px; border-top: 0.5px solid var(--glass-stroke); }
-        .dash-chart-title { font-size: 11.5px; color: var(--text-tertiary); margin-bottom: 7px; }
-        .dash-bars { display: flex; align-items: flex-end; gap: 5px; height: 56px; }
-        .dash-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+        .dash-metric::before {
+            content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0;
+            background: var(--dash-accent, var(--primary)); opacity: 0.85;
+        }
+        .dash-metric .lbl {
+            display: flex; align-items: center; gap: 3px; font-size: 10.5px; color: var(--text-tertiary);
+            margin: 0 0 5px; white-space: nowrap; line-height: 1.2;
+        }
+        .dash-metric .lbl .ic { font-size: 11px; line-height: 1; }
+        .dash-metric .num {
+            font-size: 21px; font-weight: 750; color: var(--dash-accent, var(--primary));
+            font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.3px;
+        }
+        .dash-metric.m-orders { --dash-accent: #2f6fed; }
+        .dash-metric.m-assigned { --dash-accent: #6d5bd0; }
+        .dash-metric.m-done { --dash-accent: #128a52; }
+        .dash-metric.m-rate { --dash-accent: #c97a0c; }
+        .dash-rate-track { height: 4px; border-radius: 99px; background: rgba(201, 122, 12, 0.16); margin-top: 6px; overflow: hidden; }
+        .dash-rate-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #f2b33d 0%, #c97a0c 100%); transition: width 0.5s var(--ease-ios); }
+
+        /* 图表区块 */
+        .dash-chart { margin-top: 11px; padding-top: 10px; border-top: 0.5px solid var(--glass-stroke); }
+        .dash-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+        .dash-chart-title { font-size: 11.5px; font-weight: 600; color: var(--text-tertiary); margin: 0; }
+        .dash-chart-meta { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .dash-balance-now {
+            font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+            color: #0b6b3d; background: rgba(15, 122, 69, 0.10);
+        }
+        .dash-balance-now.warn { color: #8a4a05; background: rgba(180, 83, 9, 0.12); }
+        .dash-balance-now.hidden { display: none; }
+        .dash-bars { display: flex; align-items: flex-end; gap: 6px; height: 74px; }
+        .dash-bar-col {
+            flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center;
+            justify-content: flex-end; gap: 3px; height: 100%;
+        }
         .dash-bar {
-            width: 100%; max-width: 26px; min-height: 3px; border-radius: 6px 6px 2px 2px;
-            background: linear-gradient(180deg, #4a84f0 0%, #2f6fed 100%);
+            width: 100%; max-width: 26px; min-height: 4px; border-radius: 7px 7px 3px 3px;
+            background: linear-gradient(180deg, #5b91f5 0%, #2f6fed 100%);
+            box-shadow: 0 2px 5px rgba(47, 111, 237, 0.18);
             transition: height 0.4s var(--ease-ios);
         }
-        .dash-bar.today { background: linear-gradient(180deg, #2fa35f 0%, #0b7a43 100%); }
-        .dash-bar-label { font-size: 9.5px; color: var(--text-quaternary); white-space: nowrap; }
-        .dash-balance-hist { display: flex; align-items: flex-end; gap: 5px; height: 44px; }
-        .dash-balance-hist .dash-bar { background: linear-gradient(180deg, #d9a441 0%, #b45309 100%); }
+        .dash-bar.today { background: linear-gradient(180deg, #35b06c 0%, #0b7a43 100%); box-shadow: 0 2px 5px rgba(11, 122, 67, 0.20); }
+        .dash-bar.zero { background: rgba(115, 124, 140, 0.16); box-shadow: none; }
+        .dash-bar-val {
+            font-size: 9.5px; font-weight: 700; color: var(--text-secondary); line-height: 1;
+            font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; overflow: hidden;
+        }
+        .dash-bar-col.today .dash-bar-val { color: #0b6b3d; }
+        .dash-bar-label { font-size: 9px; color: var(--text-quaternary); white-space: nowrap; line-height: 1.1; }
+        .dash-bar-col.today .dash-bar-label { color: #0b6b3d; font-weight: 700; }
+        .dash-balance-hist { display: flex; align-items: flex-end; gap: 5px; height: 70px; }
+        .dash-balance-hist .dash-bar { background: linear-gradient(180deg, #e0ac4b 0%, #b45309 100%); box-shadow: 0 2px 5px rgba(180, 83, 9, 0.16); }
+
+        /* 实时状态条 */
+        .dash-status { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 11px; padding-top: 10px; border-top: 0.5px solid var(--glass-stroke); }
+        .dash-status-item {
+            min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+            padding: 7px 3px; border-radius: 10px; background: var(--glass-1); border: 0.5px solid var(--glass-stroke);
+        }
+        .dash-status-item .k { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-tertiary); white-space: nowrap; line-height: 1.2; }
+        .dash-status-item .dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+        .dash-status-item .dot.blue { background: #2f6fed; }
+        .dash-status-item .dot.gray { background: #8b93a3; }
+        .dash-status-item .dot.green { background: #18a058; }
+        .dash-status-item .dot.amber { background: #d9820b; }
+        .dash-status-item .v { font-size: 14px; font-weight: 700; color: var(--text-primary); line-height: 1.15; font-variant-numeric: tabular-nums; }
+
         .dash-balance-warn {
-            margin-top: 10px; padding: 8px 10px; border-radius: 11px; font-size: 12px; font-weight: 600;
+            margin-top: 10px; padding: 9px 11px; border-radius: 11px; font-size: 11.5px; line-height: 1.5; font-weight: 600;
             background: rgba(180, 83, 9, 0.11); border: 0.5px solid rgba(180, 83, 9, 0.28); color: #8a4a05;
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
         }
         .dash-balance-warn.hidden { display: none; }
-        .dash-foot { font-size: 10.5px; color: var(--text-quaternary); margin-top: 8px; text-align: center; }
-        .dash-empty { font-size: 11px; color: var(--text-tertiary); text-align: center; padding: 12px 0; width: 100%; }
+        .dash-empty { font-size: 11px; color: var(--text-tertiary); text-align: center; padding: 14px 0; width: 100%; }
+        @media (max-width: 360px) {
+            .dash-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            .dash-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .dash-card { padding: 11px 10px 12px; }
+            .dash-metric .num { font-size: 19px; }
+        }
 
         /* ===== 订单诊断卡片（批量诊断 + 单项释放/拉黑） ===== */
         .diag-card { padding: 12px 12px 13px; }
@@ -1233,24 +1295,42 @@
             <div class="ios-card dash-card">
                 <div class="ios-card-header">
                     <span class="ios-card-title"><span class="emoji">📊</span> 数据看板</span>
-                    <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px;min-height:26px" onclick="loadDashboard()">↻ 刷新</button>
+                    <div class="dash-head-right">
+                        <span class="dash-updated" id="dashUpdatedAt"></span>
+                        <button class="btn btn-ghost dash-refresh-btn" onclick="loadDashboard()">↻ 刷新</button>
+                    </div>
                 </div>
                 <div class="dash-metrics">
-                    <div class="dash-metric"><div class="num" id="dashTodayOrders">--</div><div class="lbl">今日订单</div></div>
-                    <div class="dash-metric"><div class="num" id="dashTodayAssigned">--</div><div class="lbl">今日取号</div></div>
-                    <div class="dash-metric"><div class="num" id="dashTodayDone">--</div><div class="lbl">今日接码</div></div>
-                    <div class="dash-metric"><div class="num rate" id="dashSuccessRate">--</div><div class="lbl">成功率</div></div>
+                    <div class="dash-metric m-orders"><div class="lbl"><span class="ic">📦</span>今日订单</div><div class="num" id="dashTodayOrders">--</div></div>
+                    <div class="dash-metric m-assigned"><div class="lbl"><span class="ic">📱</span>今日取号</div><div class="num" id="dashTodayAssigned">--</div></div>
+                    <div class="dash-metric m-done"><div class="lbl"><span class="ic">✅</span>今日接码</div><div class="num" id="dashTodayDone">--</div></div>
+                    <div class="dash-metric m-rate">
+                        <div class="lbl"><span class="ic">🎯</span>成功率</div>
+                        <div class="num" id="dashSuccessRate">--</div>
+                        <div class="dash-rate-track"><div class="dash-rate-fill" id="dashRateFill"></div></div>
+                    </div>
                 </div>
                 <div class="dash-chart">
-                    <div class="dash-chart-title">近 7 日订单量</div>
+                    <div class="dash-chart-head">
+                        <span class="dash-chart-title">近 7 日订单量</span>
+                        <span class="dash-chart-meta" id="dashTrendMeta"></span>
+                    </div>
                     <div class="dash-bars" id="dashTrendBars"><div class="dash-empty">加载中…</div></div>
                 </div>
                 <div class="dash-chart">
-                    <div class="dash-chart-title">余额历史（最近记录）</div>
-                    <div class="dash-balance-hist" id="dashBalanceBars"><div class="dash-empty">暂无记录，去「接码」页刷新余额后开始记录</div></div>
+                    <div class="dash-chart-head">
+                        <span class="dash-chart-title">余额记录</span>
+                        <span class="dash-balance-now hidden" id="dashBalanceNow"></span>
+                    </div>
+                    <div class="dash-balance-hist" id="dashBalanceBars"><div class="dash-empty">加载中…</div></div>
                 </div>
                 <div class="dash-balance-warn hidden" id="dashBalanceWarn"></div>
-                <div class="dash-foot" id="dashFoot">余额低于 10 时显示预警 · 号池数据实时读取</div>
+                <div class="dash-status">
+                    <div class="dash-status-item"><span class="k"><i class="dot blue"></i>进行中</span><span class="v" id="dashActiveOrders">--</span></div>
+                    <div class="dash-status-item"><span class="k"><i class="dot gray"></i>待取号</span><span class="v" id="dashNewOrders">--</span></div>
+                    <div class="dash-status-item"><span class="k"><i class="dot green"></i>号池可用</span><span class="v" id="dashPoolAvailable">--</span></div>
+                    <div class="dash-status-item"><span class="k"><i class="dot amber"></i>号池占用</span><span class="v" id="dashPoolInUse">--</span></div>
+                </div>
             </div>
 
             <!-- 订单诊断 -->
@@ -2690,6 +2770,11 @@
                     const parts = String(day || '').split('-');
                     return parts.length === 3 ? `${parts[1]}/${parts[2]}` : '';
                 }
+                function dashMoney(v) {
+                    const n = Number(v);
+                    if (!Number.isFinite(n)) return '--';
+                    return Math.abs(n) >= 1000 ? n.toFixed(0) : String(Math.round(n * 100) / 100);
+                }
                 window.loadDashboard = async function(silent) {
                     try {
                         const data = await fetchWithTimeout(`${API_BASE}?action=dashboardStats`, 8000);
@@ -2700,66 +2785,103 @@
                         set('dashTodayAssigned', s.todayAssigned != null ? s.todayAssigned : '--');
                         set('dashTodayDone', s.todayDone != null ? s.todayDone : '--');
                         set('dashSuccessRate', s.successRate != null ? (s.successRate + '%') : '--');
+                        set('dashActiveOrders', s.activeOrders != null ? s.activeOrders : '--');
+                        set('dashNewOrders', s.newOrders != null ? s.newOrders : '--');
+                        set('dashPoolAvailable', s.poolAvailable != null ? s.poolAvailable : '--');
+                        set('dashPoolInUse', s.poolInUse != null ? s.poolInUse : '--');
+                        const rateFill = document.getElementById('dashRateFill');
+                        if (rateFill) {
+                            const rateNum = Number(s.successRate);
+                            rateFill.style.width = (Number.isFinite(rateNum) ? Math.max(0, Math.min(100, rateNum)) : 0) + '%';
+                        }
 
-                        // 近7日订单柱状图
+                        // 近7日订单柱状图（柱顶显示单量、今日高亮、合计/日均）
                         const barsEl = document.getElementById('dashTrendBars');
+                        const trendMeta = document.getElementById('dashTrendMeta');
                         const trend = Array.isArray(data.trend) ? data.trend : [];
                         if (barsEl) {
                             if (!trend.length) {
                                 barsEl.innerHTML = '<div class="dash-empty">暂无订单数据</div>';
+                                if (trendMeta) trendMeta.textContent = '';
                             } else {
-                                const max = Math.max(1, ...trend.map(x => Number(x.orders) || 0));
+                                const vals = trend.map(x => Number(x.orders) || 0);
+                                const max = Math.max(1, ...vals);
+                                const total = vals.reduce((a, b) => a + b, 0);
+                                if (trendMeta) trendMeta.textContent = `共 ${total} 单 · 日均 ${(total / trend.length).toFixed(1)}`;
                                 const todayKey = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-                                barsEl.innerHTML = trend.map(x => {
-                                    const v = Number(x.orders) || 0;
-                                    const h = Math.max(3, Math.round((v / max) * 42));
+                                barsEl.innerHTML = trend.map((x, i) => {
+                                    const v = vals[i];
+                                    const h = Math.max(4, Math.round((v / max) * 40));
                                     const isToday = x.day === todayKey;
-                                    return `<div class="dash-bar-col" title="${dashEsc(x.day)}：${v} 单">
-                                        <div class="dash-bar${isToday ? ' today' : ''}" style="height:${h}px"></div>
-                                        <div class="dash-bar-label">${dashEsc(dashShortDate(x.day))}</div>
-                                        <div class="dash-bar-label" style="font-weight:700;color:var(--text-secondary)">${v}</div>
+                                    return `<div class="dash-bar-col${isToday ? ' today' : ''}" title="${dashEsc(x.day)}：${v} 单">
+                                        <div class="dash-bar-val">${v}</div>
+                                        <div class="dash-bar${isToday ? ' today' : ''}${v === 0 ? ' zero' : ''}" style="height:${h}px"></div>
+                                        <div class="dash-bar-label">${isToday ? '今天' : dashEsc(dashShortDate(x.day))}</div>
                                     </div>`;
                                 }).join('');
                             }
                         }
 
-                        // 余额历史柱状图
+                        // 余额历史：去掉连续重复余额，只显示最近 8 条（避免几十根柱子挤在一起）
                         const histEl = document.getElementById('dashBalanceBars');
-                        const hist = Array.isArray(data.balanceHistory) ? data.balanceHistory : [];
+                        const balNowEl = document.getElementById('dashBalanceNow');
+                        const rawHist = Array.isArray(data.balanceHistory) ? data.balanceHistory : [];
+                        const dedup = [];
+                        rawHist.forEach(x => {
+                            const v = Number(x && x.b);
+                            if (!Number.isFinite(v)) return;
+                            if (dedup.length && Number(dedup[dedup.length - 1].b) === v) dedup[dedup.length - 1] = x;
+                            else dedup.push(x);
+                        });
+                        const recent = dedup.slice(-8);
                         if (histEl) {
-                            if (!hist.length) {
-                                histEl.innerHTML = '<div class="dash-empty">暂无记录，点顶部「刷新」余额后开始记录</div>';
+                            if (!recent.length) {
+                                histEl.innerHTML = '<div class="dash-empty">暂无余额记录，到「接码」页刷新余额后开始记录</div>';
                             } else {
-                                const max = Math.max(0.01, ...hist.map(x => Math.abs(Number(x.b) || 0)));
-                                histEl.innerHTML = hist.map(x => {
+                                const max = Math.max(0.01, ...recent.map(x => Math.abs(Number(x.b) || 0)));
+                                histEl.innerHTML = recent.map(x => {
                                     const v = Number(x.b) || 0;
-                                    const h = Math.max(3, Math.round((Math.abs(v) / max) * 34));
+                                    const h = Math.max(4, Math.round((Math.abs(v) / max) * 34));
                                     const d = new Date(Number(x.t) || Date.now());
-                                    const label = `${d.getMonth() + 1}/${d.getDate()}`;
-                                    return `<div class="dash-bar-col" title="${label}：¥${dashEsc(v)}">
+                                    const label = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' });
+                                    const fullTime = d.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+                                    return `<div class="dash-bar-col" title="${dashEsc(fullTime)}：¥${dashEsc(v)}">
+                                        <div class="dash-bar-val">¥${dashEsc(dashMoney(v))}</div>
                                         <div class="dash-bar" style="height:${h}px"></div>
-                                        <div class="dash-bar-label">${label}</div>
+                                        <div class="dash-bar-label">${dashEsc(label)}</div>
                                     </div>`;
                                 }).join('');
                             }
                         }
 
-                        // 余额预警
-                        const warnEl = document.getElementById('dashBalanceWarn');
+                        // 当前余额（优先页面余额，其次余额历史最新值）
                         const balText = (document.getElementById('balanceAmount') || {}).textContent || '';
-                        const bal = Number(String(balText).replace(/[^\d.]/g, ''));
+                        const balDigits = String(balText).replace(/[^\d.]/g, '');
+                        let bal = balDigits ? Number(balDigits) : NaN;
+                        if (!Number.isFinite(bal) && recent.length) bal = Number(recent[recent.length - 1].b);
+                        if (balNowEl) {
+                            if (Number.isFinite(bal)) {
+                                balNowEl.textContent = `当前 ¥${dashMoney(bal)}`;
+                                balNowEl.classList.toggle('warn', bal > 0 && bal < 10);
+                                balNowEl.classList.remove('hidden');
+                            } else {
+                                balNowEl.classList.add('hidden');
+                                balNowEl.textContent = '';
+                            }
+                        }
+
+                        // 余额预警（低于 10 提示充值）
+                        const warnEl = document.getElementById('dashBalanceWarn');
                         if (warnEl) {
                             if (Number.isFinite(bal) && bal > 0 && bal < 10) {
-                                warnEl.textContent = `⚠️ 余额仅 ¥${bal}，低于 10，请及时充值，否则买家将取不到号`;
+                                warnEl.textContent = `⚠️ 余额仅 ¥${dashMoney(bal)}，低于 10，请及时充值，否则买家将取不到号`;
                                 warnEl.classList.remove('hidden');
                             } else {
                                 warnEl.classList.add('hidden');
                             }
                         }
-                        const foot = document.getElementById('dashFoot');
-                        if (foot) {
-                            foot.textContent = `进行中 ${s.activeOrders || 0} · 待取号 ${s.newOrders || 0} · 号池可用 ${s.poolAvailable || 0} / 占用 ${s.poolInUse || 0}`;
-                        }
+                        const upd = document.getElementById('dashUpdatedAt');
+                        if (upd) upd.textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' });
                         if (!silent) showToast('✅ 看板已更新');
                     } catch (e) {
                         if (!silent) showToast('⚠️ 看板加载失败：' + ((e && e.message) || e));
