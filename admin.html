@@ -495,6 +495,35 @@
         .batch-item .batch-actions .btn {
             padding: 4px 8px; min-height: 24px; font-size: 11px;
         }
+        /* 批量页：手机号后的拉黑按钮 */
+        .batch-item .batch-block {
+            flex-shrink: 0; padding: 4px 8px; min-height: 24px; font-size: 11px; white-space: nowrap;
+        }
+
+        /* ===== 批量页：两个口令（单击整行自动复制） ===== */
+        .batch-codes-card .ios-card-header { margin-bottom: 8px; }
+        .batch-codes-title { font-size: 11.5px; font-weight: 600; color: var(--text-tertiary); margin-bottom: 8px; text-align: center; }
+        .batch-code-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; cursor: pointer;
+            background: linear-gradient(135deg, rgba(47, 111, 237, 0.07), rgba(47, 111, 237, 0.02));
+            border: 0.5px solid rgba(47, 111, 237, 0.18);
+            transition: background 0.2s var(--ease-ios), transform 0.15s var(--ease-ios), border-color 0.2s;
+            user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        .batch-code-item:last-child { margin-bottom: 0; }
+        .batch-code-item:active { transform: scale(0.985); background: rgba(47, 111, 237, 0.12); }
+        .batch-code-item.copied { background: rgba(15, 122, 69, 0.10); border-color: rgba(15, 122, 69, 0.30); }
+        .batch-code-item .code-label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); flex-shrink: 0; }
+        .batch-code-item .code-val {
+            flex: 1; min-width: 0; font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 15px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; word-break: break-all;
+        }
+        .batch-code-item .code-hint {
+            flex-shrink: 0; font-size: 10.5px; font-weight: 600; color: var(--primary);
+            padding: 3px 8px; border-radius: 999px; background: rgba(47, 111, 237, 0.10); white-space: nowrap;
+        }
+        .batch-code-item.copied .code-hint { color: #0b6b3d; background: rgba(15, 122, 69, 0.12); }
 
         /* ===== 底部导航栏 ===== */
         .bottom-nav {
@@ -544,6 +573,9 @@
             .batch-item .batch-code { font-size: 12px; padding: 2px 7px; letter-spacing: 1px; }
             .batch-item .batch-actions { gap: 4px; }
             .batch-item .batch-actions .btn { padding: 4px 6px; font-size: 10.5px; }
+            .batch-item .batch-block { padding: 3px 6px; font-size: 10.5px; min-height: 22px; }
+            .batch-code-item { padding: 8px 9px; gap: 6px; }
+            .batch-code-item .code-val { font-size: 14px; }
             .nav-item .text { font-size: 10px; letter-spacing: 0; }
         }
 
@@ -1259,7 +1291,26 @@
                 <div data-page-node-id="ClwUnCt3fWlw5ISVHtxkPI" class="batch-phone-list" id="batchPhoneList">
                     <div data-page-node-id="w06zmSL0Kkqo9eeFQcaqQK" class="list-empty">点击“开始获取”批量创建订单</div>
                 </div>
-                <div data-page-node-id="rxL4nKYGzjHgE6SndPUuTO" class="hint-text">手机号/验证码可单击复制 · 右侧可释放或建链</div>
+                <div data-page-node-id="rxL4nKYGzjHgE6SndPUuTO" class="hint-text">手机号/验证码可单击复制 · 右侧/手机号后可直接拉黑、释放或建链</div>
+            </div>
+
+            <!-- 批量页口令：整行单击自动复制 -->
+            <div class="ios-card batch-codes-card">
+                <div class="ios-card-header">
+                    <span class="ios-card-title"><span class="emoji">🔑</span> 口令兑换</span>
+                    <span class="ios-card-sub">单击自动复制</span>
+                </div>
+                <div class="batch-codes-title">登录后兑换以下口令（按顺序全部兑换）</div>
+                <div class="batch-code-item" onclick="copyBatchPass('xunyou456', this)" title="点击复制口令1">
+                    <span class="code-label">口令1</span>
+                    <span class="code-val">xunyou456</span>
+                    <span class="code-hint">点击复制</span>
+                </div>
+                <div class="batch-code-item" onclick="copyBatchPass('TE727DUH', this)" title="点击复制口令2">
+                    <span class="code-label">口令2</span>
+                    <span class="code-val">TE727DUH</span>
+                    <span class="code-hint">点击复制</span>
+                </div>
             </div>
         </div>
 
@@ -3130,7 +3181,7 @@
                 let lastBatchSignature = '';
 
                 function batchSignature() {
-                    return window.batchItems.map(i => `${i.oid}:${i.phone || ''}:${i.code || ''}:${i.error ? 1 : 0}`).join('|');
+                    return window.batchItems.map(i => `${i.oid}:${i.phone || ''}:${i.code || ''}:${i.error ? 1 : 0}:${i.blocked ? 1 : 0}`).join('|');
                 }
 
                 function updateBatchStatusText() {
@@ -3199,9 +3250,14 @@
                                 </div>
                             `;
                         }
+
+                        // 手机号后面的「拉黑」按钮（有真实手机号才显示）
+                        const blockBtn = (safeOid && safePhone)
+                            ? `<button class="btn btn-secondary btn-sm batch-block"${item.blocked ? ' disabled' : ''} onclick="blockPhoneBatchItem('${safeOid}', this)">${item.blocked ? '已拉黑' : '拉黑'}</button>`
+                            : '';
                         
                         return `<div class="batch-item">
-                            <div class="batch-left">${phoneHtml}${codeHtml}</div>
+                            <div class="batch-left">${phoneHtml}${blockBtn}${codeHtml}</div>
                             ${actionBtns}
                         </div>`;
                     }).join('');
@@ -3238,6 +3294,33 @@
                     } catch (e) {
                         showToast('⚠️ 创建链接失败：' + e.message);
                     }
+                };
+
+                // 批量列表：拉黑该条手机号
+                window.blockPhoneBatchItem = async function(oid, btnEl) {
+                    const item = window.batchItems.find(i => i.oid === oid);
+                    if (!item) return;
+                    if (!item.phone) { showToast('⚠️ 手机号还未分配'); return; }
+                    if (item.blocked) { showToast('该号码已拉黑'); return; }
+                    const ok = await window.blockPhone(item.phone, btnEl);
+                    if (ok) {
+                        item.blocked = true;
+                        window.renderBatchList(true);
+                    }
+                };
+
+                // 批量页口令：单击整行自动复制
+                window.copyBatchPass = function(code, el) {
+                    doCopy(code, '📋 已复制口令 ' + code);
+                    if (!el) return;
+                    el.classList.add('copied');
+                    const hint = el.querySelector('.code-hint');
+                    if (hint) hint.textContent = '已复制';
+                    clearTimeout(el.__copyTimer);
+                    el.__copyTimer = setTimeout(() => {
+                        el.classList.remove('copied');
+                        if (hint) hint.textContent = '点击复制';
+                    }, 1500);
                 };
 
                 window.releaseBatchItem = async function(oid) {
