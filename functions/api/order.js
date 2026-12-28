@@ -982,21 +982,49 @@ export async function onRequest(context) {
       }
 
       case 'blockPhone': {
-        const phone = (url.searchParams.get('phone') || '').trim();
-        if (!phone) return jsonResponse({ error: '缺少 phone 参数' }, 400);
-        // 【改动】号码格式校验，避免把非法串发给平台
+        const rawPhone = (url.searchParams.get('phone') || '').trim();
+        if (!rawPhone) return jsonResponse({ error: '缺少 phone 参数' }, 400);
+        // 兼容粘贴 +86/86 前缀、空格、横线、括号，统一归一化成 11 位手机号再校验
+        let phone = rawPhone.replace(/[\s\-()（）]/g, '');
+        if (phone.startsWith('+86')) phone = phone.slice(3);
+        else if (/^86\d{11}$/.test(phone)) phone = phone.slice(2);
         if (!/^1\d{10}$/.test(phone)) return jsonResponse({ error: '号码格式不合法（需 11 位、1 开头）' }, 400);
         const tokenStr = await getValidToken();
         const orderSid = await resolvePhoneSid(phone);
         if (!orderSid) return sidMissingResponse();
-        // 豪猪官方接口名是 addBlackList（大写 L），不是 addBlacklist
-        const blockResp = await fetchWithTimeout(`https://${HAOZHU.server}/sms/?api=addBlackList&token=${tokenStr}&sid=${encodeURIComponent(orderSid)}&phone=${phone}`);
-        const blockData = await blockResp.json();
-        if (blockData.code == 0) {
-          await DB.prepare('DELETE FROM phone_pool WHERE phone = ?').bind(phone).run();
-          return jsonResponse({ success: true });
+        // 豪猪官方文档：api=addBlacklist（小写 l）；兼容旧写法 addBlackList：先按文档调用，失败再试旧写法
+        const attempts = [];
+        let lastData = null;
+        let lastErr = '';
+        let ok = false;
+        for (const apiName of ['addBlacklist', 'addBlackList']) {
+          try {
+            const blockUrl = `https://${HAOZHU.server}/sms/?api=${apiName}&token=${encodeURIComponent(tokenStr)}&sid=${encodeURIComponent(orderSid)}&phone=${phone}`;
+            const blockResp = await fetchWithTimeout(blockUrl);
+            let blockData = null;
+            try { blockData = await blockResp.json(); } catch (e) { lastErr = '平台返回非 JSON（HTTP ' + blockResp.status + '）'; }
+            attempts.push({ api: apiName, httpStatus: blockResp.status, code: blockData && blockData.code, msg: blockData && blockData.msg });
+            if (blockData && blockData.code == 0) { lastData = blockData; ok = true; break; }
+            if (blockData) { lastData = blockData; lastErr = blockData.msg || lastErr; }
+          } catch (e) {
+            lastErr = (e && e.message) || String(e);
+            attempts.push({ api: apiName, error: lastErr });
+          }
         }
-        return jsonResponse({ error: blockData.msg || '拉黑失败', debug: platformDebug({ action: 'addBlackList', platformCode: blockData.code, platformMsg: blockData.msg || '', raw: blockData }) });
+        if (ok) {
+          // 本地号池同步剔除，避免从本地池再次发出
+          await DB.prepare('DELETE FROM phone_pool WHERE phone = ?').bind(phone).run();
+          return jsonResponse({ success: true, phone });
+        }
+        return jsonResponse({
+          error: lastErr || (lastData && lastData.msg) || '拉黑失败',
+          debug: platformDebug({
+            action: 'addBlacklist', sid: orderSid, phone, attempts,
+            platformCode: lastData && lastData.code,
+            platformMsg: (lastData && lastData.msg) || '',
+            raw: lastData || null
+          })
+        });
       }
 
       case 'lockOrder': {

@@ -2364,11 +2364,19 @@
                 };
 
                 /* ---------- 拉黑号码 ---------- */
+                // 归一化手机号：兼容 +86/86 前缀、空格、横线、括号
+                function normalizeBlockPhone(raw) {
+                    let p = String(raw == null ? '' : raw).replace(/[\s\-()（）]/g, '');
+                    if (p.indexOf('+86') === 0) p = p.slice(3);
+                    else if (/^86\d{11}$/.test(p)) p = p.slice(2);
+                    return p;
+                }
                 // 通用拉黑：传号码 + 可选触发按钮，成功后按钮变灰禁用、列表刷新
                 window.blockPhone = async function(phone, btnEl) {
-                    if (!phone) { showToast('⚠️ 没有可拉黑的号码'); return; }
-                    if (!/^1\d{10}$/.test(phone)) { showToast('⚠️ 号码格式不合法'); return; }
-                    if (!confirm(`确认将 ${phone} 拉入平台黑名单？拉黑后该号不会再被取到。`)) return;
+                    phone = normalizeBlockPhone(phone);
+                    if (!phone) { showToast('⚠️ 没有可拉黑的号码'); return false; }
+                    if (!/^1\d{10}$/.test(phone)) { showToast('⚠️ 号码格式不合法（需 11 位、1 开头）'); return false; }
+                    if (!confirm(`确认将 ${phone} 拉入平台黑名单？拉黑后该号不会再被取到。`)) return false;
                     if (btnEl) { btnEl.disabled = true; btnEl.textContent = '拉黑中…'; }
                     try {
                         const resp = await fetch(`${API_BASE}?action=blockPhone&phone=${encodeURIComponent(phone)}`);
@@ -2379,21 +2387,26 @@
                             else { const r = document.getElementById('blockResult'); r.textContent = '✅ 已拉黑 ' + phone; r.className = 'alert alert-success'; r.classList.remove('hidden'); setTimeout(() => r.classList.add('hidden'), 3000); }
                             // 刷新列表（活跃订单里的该号会自动消失，因为已被移出号池/平台）
                             window.recordLoaded = false; window.loadActiveOrders(true);
+                            return true;
                         } else {
                             showToast('⚠️ ' + (data.error || '拉黑失败'));
                             if (btnEl) { btnEl.disabled = false; btnEl.textContent = '拉黑'; }
+                            return false;
                         }
                     } catch (e) {
                         showToast('⚠️ 请求失败：' + e.message);
                         if (btnEl) { btnEl.disabled = false; btnEl.textContent = '拉黑'; }
+                        return false;
                     }
                 };
-                window.blockPhoneByInput = function() {
+                window.blockPhoneByInput = async function() {
                     const input = document.getElementById('blockPhoneInput');
-                    const phone = (input.value || '').trim();
+                    const phone = normalizeBlockPhone(input && input.value);
                     if (!phone) { showToast('⚠️ 请输入手机号'); return; }
-                    window.blockPhone(phone);
-                    input.value = '';
+                    if (!/^1\d{10}$/.test(phone)) { showToast('⚠️ 号码格式不合法（需 11 位、1 开头）'); return; }
+                    input.value = phone;
+                    const ok = await window.blockPhone(phone);
+                    if (ok && input) input.value = '';
                 };
 
                 /* ---------- 剪贴板 ---------- */
